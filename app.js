@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),D=Store.day,show=(i,v)=>$(i).hidden=!v;
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
-let state='idle',job=0,dots=[],undo=[],nest=0,mark=0,frame=null,stream=null,model='wait',view='count',mon=new Date(),pick=D(Date.now());
+let holding=false,state='idle',job=0,dots=[],undo=[],nest=0,mark=0,frame=null,stream=null,model='wait',view='count',mon=new Date(),pick=D(Date.now());
 
 // ---- dialog: returns the value of the pressed button, or null
 function ask({t,p='',n,b,check}){return new Promise(res=>{$('dT').textContent=t;$('dP').textContent=p;$('dE').textContent='';show('dN',n!==undefined);$('dN').value=n??'';
@@ -12,7 +12,7 @@ const kept=x=>{if(!x)$('say').textContent='';if(!x)ask({t:'Not saved',p:'The pho
 // ---- model
 const work=new Worker('detector.js'+(/[?&]cpu/.test(location.search)?'?cpu':'')),wait=new Map();let nid=0,wake=[];
 work.onerror=()=>{model='fail';wake.forEach(f=>f());wake=[]};
-work.onmessage=({data:m})=>{if(m.t==='load'){if(state!=='rec'){bar(Math.min(1,m.mb/CFG.mb));if(state==='idle')$('say').textContent='Getting the counter ready. Only needed once.'}}
+work.onmessage=({data:m})=>{if(m.t==='load'){if(state==='idle'||holding){bar(Math.min(1,m.mb/CFG.mb));$('say').textContent=`Getting the counter ready, first time only: ${Math.min(CFG.mb,Math.round(m.mb))} of ${CFG.mb} MB`}}
   else if(m.t==='ready'||m.t==='fail'){model=m.t;self.engine=m.how;wake.forEach(f=>f());wake=[];bar();if(state==='idle')$('say').textContent=m.t==='ready'?'':'The counter could not load. Check the internet and open the page again. You can still mark hens by tapping.'}
   else{wait.get(m.id)?.(m);wait.delete(m.id)}};
 const loaded=()=>model==='wait'?new Promise(r=>wake.push(r)):Promise.resolve();
@@ -84,7 +84,7 @@ function wide(K,cut,V){const w=V[0].width,h=V[0].height,k=Math.min(1,900/h),W=w*
   K.forEach((p,i)=>{const l=Math.max(0,cut[i]-p.x),r=Math.min(1,cut[i+1]-p.x);if(r>l)x.drawImage(V[i],l*w,0,(r-l)*w,h,(p.x+l-x0)*W,(p.y-y0)*H,(r-l)*W+1,H)});
   return{c,at:d=>({c:d.c,sure:d.sure,x:(d.x-x0)*W/c.width,y:(d.y-y0)*H/c.height})}}
 
-async function think(src,me){let slow=src.lost>0;dots=[];undo=[];const first=await src.get(src.P.find(p=>p.pic)||src.P[0]);if(me!==job)return;frame=first;set('think');bar(.03);paint();$('say').textContent=model==='wait'?'Getting the counter ready…':'Counting…';await loaded();if(me!==job)return;
+async function think(src,me){let slow=src.lost>0;dots=[];undo=[];const first=await src.get(src.P.find(p=>p.pic)||src.P[0]);if(me!==job)return;frame=first;set('think');bar(.03);paint();$('say').textContent=model==='wait'?'Getting the counter ready…':'Counting…';holding=true;await loaded();holding=false;if(me!==job)return;
   if(model==='fail'){set('result');$('say').textContent='The counter could not load. Tap each hen to mark it.';return refresh(true)}
   try{let P=src.P,q=0;const have=()=>P.filter(p=>p.pic||!src.P.some(o=>o.pic));
     if(P.length){const h=have(),n=h.length,pk=(a,b)=>h.slice(Math.floor(n*a),Math.max(Math.floor(n*a)+1,Math.floor(n*b))).reduce((x,y)=>y.sharp>x.sharp?y:x),T=[...new Set(n>5?[pk(.2,.5),pk(.5,.8)]:[h[n>>1]])],V=[];for(const t of T)V.push(await src.get(t));q=await upright(V);if(me!==job)return}
