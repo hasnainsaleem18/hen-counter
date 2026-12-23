@@ -26,7 +26,7 @@ let zoom=1,slid=false;$('pan').addEventListener('scroll',()=>{if($('pan').scroll
 function fit(){if(state!=='result'||!frame)return;const side=matchMedia('(orientation:landscape) and (max-height:500px)').matches,W=$('pan').clientWidth,H=side?innerHeight:Math.min(innerHeight*.52,560),w=frame.width,h=frame.height,k=(w>h*1.1?Math.max(W/w,Math.min(H,w>h*1.6&&!side?H*.8:H)/h):Math.min(W/w,H/h))*zoom;$('pan').style.maxHeight=H+'px';$('pan').style.height=side?H+'px':'';$('shot').style.width=w*k+'px';$('shot').style.height=h*k+'px';if(!slid)show('hint',w*k>W+20);$('zOut').disabled=zoom<=1;$('zIn').disabled=zoom>=4}
 function setZoom(z){const p=$('pan'),x=(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=(p.scrollTop+p.clientHeight/2)/p.scrollHeight;zoom=Math.max(1,Math.min(4,z));paint();p.scrollLeft=x*p.scrollWidth-p.clientWidth/2;p.scrollTop=y*p.scrollHeight-p.clientHeight/2}
 function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null}
-function reset(m='',ok){job++;off();dots=[];undo=[];nest=0;mark=0;frame=null;set('idle');$('say').textContent=m;$('say').className=ok?'ok':'';for(const c of[$('pan'),$('shot')])c.removeAttribute('style')}
+function reset(m='',ok){holding=false;job++;off();dots=[];undo=[];nest=0;mark=0;frame=null;set('idle');$('say').textContent=m;$('say').className=ok?'ok':'';for(const c of[$('pan'),$('shot')])c.removeAttribute('style')}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const draw=(src,w,h,sx=0,sy=0,sw=w,sh=h,max=CFG.long)=>{const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c};
 // follows the camera with small copies of the picture
