@@ -4,7 +4,7 @@ A free website that counts the hens in a shed with a phone.
 
 **Open it:** https://hasnainsaleem18.github.io/hen-counter/
 
-- **Count:** record 10 seconds, or use a saved video or photo. A dot marks each hen. Tap to add or remove dots, then save.
+- **Count:** press Count and move the phone slowly from one side of the shed to the other, or use a saved video, photo or panorama. The views are joined into one wide picture, so each hen is counted once. A dot marks each hen. Tap to add or remove dots, then save.
 - **Today:** hens, eggs, deaths and new hens.
 - **History:** a calendar of every record, with backup and restore.
 

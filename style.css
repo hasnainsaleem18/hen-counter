@@ -29,3 +29,4 @@ nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1f
 nav a{padding:20px 0;text-align:center;color:var(--soft);font-weight:700;text-decoration:none}nav a[aria-current]{color:var(--ink);box-shadow:inset 0 6px var(--yolk)}
 dialog{border:0;border-radius:22px;width:min(420px,calc(100% - 28px));background:var(--bg);color:var(--ink);padding:22px}dialog::backdrop{background:#1d120bb8}dialog h2{margin:0}
 #dN{width:100%;font:inherit;font-size:30px;font-weight:700;text-align:center;padding:10px;border:2px solid var(--line);border-radius:14px;background:none;color:inherit;margin-top:8px}#dB{display:grid;gap:10px;margin-top:14px}
+#pan{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}#stage.wide #shot{max-width:none;max-height:none;height:min(58vh,520px);width:auto}#over.bad2{background:#a31610}

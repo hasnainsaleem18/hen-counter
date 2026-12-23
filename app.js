@@ -16,28 +16,50 @@ work.onmessage=({data:m})=>{if(m.t==='load'){if(state==='idle')$('say').textCont
   else if(m.t==='ready'||m.t==='fail'){model=m.t;self.engine=m.how;wake.forEach(f=>f());wake=[];if(state==='idle')$('say').textContent=m.t==='ready'?'':'The counter could not load. Check the internet and open the page again. You can still mark hens by tapping.'}
   else{wait.get(m.id)?.(m);wait.delete(m.id)}};
 const loaded=()=>model==='wait'?new Promise(r=>wake.push(r)):Promise.resolve();
-const look=bmp=>new Promise((r,j)=>{const id=++nid;wait.set(id,m=>m.err?j(Error(m.err)):r(m.d));work.postMessage({id,bmp},[bmp])});
+const look=async(c,long)=>{const bmp=await createImageBitmap(c);return new Promise((r,j)=>{const id=++nid;wait.set(id,m=>m.err?j(Error(m.err)):r(m.d));work.postMessage({id,bmp,long},[bmp])})};
 
 // ---- screen states: idle, rec, think, result
-function set(s){state=s;$('stage').classList.toggle('pic',s==='result'||s==='think');show('idle',s==='idle');show('cam',s==='rec');show('shot',s==='think'||s==='result');show('ready',s==='idle');show('bStop',s==='rec'||s==='think');show('result',s==='result');show('over',s==='rec'||s==='result')}
+function set(s){state=s;$('bStop').textContent=s==='rec'?'Done':'Stop';$('bStop').classList.toggle('go',s==='rec');$('stage').classList.toggle('pic',s==='result'||s==='think');show('idle',s==='idle');show('cam',s==='rec');show('shot',s==='think'||s==='result');show('ready',s==='idle');show('bStop',s==='rec'||s==='think');show('result',s==='result');show('over',s==='rec'||s==='result');$('stage').classList.remove('wide')}
 function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null}
 function reset(m=''){job++;off();dots=[];undo=[];nest=0;mark=0;frame=null;set('idle');$('say').textContent=m}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function grab(src,w,h){const k=Math.min(1,1920/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+const draw=(src,w,h,sx=0,sy=0,sw=w,sh=h,max=CFG.long)=>{const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c};
+// follows the camera with small copies of the picture
+function follower(){const p=new Sweep.Path(),a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=Sweep.N;const ax=a.getContext('2d',{willReadFrequently:true}),bx=b.getContext('2d',{willReadFrequently:true});
+  return{path:p,add(v,w,h){if(!b.width||b.dataset.s!==w+'x'+h){const k=480/Math.max(w,h);b.width=Math.round(w*k);b.height=Math.round(h*k);b.dataset.s=w+'x'+h}bx.drawImage(v,0,0,b.width,b.height);ax.drawImage(b,0,0,Sweep.N,Sweep.N);
+    return{...p.add(ax.getImageData(0,0,Sweep.N,Sweep.N).data),sharp:Sweep.sharp(bx.getImageData(0,0,b.width,b.height).data,b.width,b.height)}}}}
 
-async function record(){const me=++job;$('say').textContent='';
+let done=false;
+async function record(){const me=++job;done=false;$('say').textContent='';
   try{const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(me!==job)return st.getTracks().forEach(t=>t.stop());stream=st}
   catch(e){return reset(e?.name==='NotAllowedError'?'The camera is blocked. Allow it in your browser settings, or use a saved video.':'No camera found here. Use a saved video or photo.')}
   const v=$('cam');v.srcObject=stream;set('rec');await v.play().catch(()=>{});for(let i=0;i<50&&!v.videoWidth;i++)await sleep(100);if(me!==job)return;if(!v.videoWidth)return reset('The camera did not start. Try again.');
-  const F=[],t0=performance.now(),T=CFG.seconds*1000;$('say').textContent='Keep the phone still. All the hens should be in the picture.';
-  while(F.length<CFG.frames){const t=performance.now()-t0;$('overN').textContent=Math.max(1,Math.ceil((T-t)/1000));$('overT').textContent='seconds';if(t>=(F.length+.5)*T/CFG.frames)F.push(grab(v,v.videoWidth,v.videoHeight));await sleep(100);if(me!==job)return}
-  off();think(F,me)}
+  const f=follower(),P=[],best=new Map(),t0=performance.now();let size='',fast=0;
+  while(!done){const t=performance.now()-t0;if(t>CFG.seconds*1000)break;const w=v.videoWidth,h=v.videoHeight;
+    if(size&&size!==w+'x'+h)return reset('The phone was turned while recording. Turn it first, then press Count.');size=w+'x'+h;
+    const q=f.add(v,w,h),l=P.at(-1),sp=l?Math.hypot(q.x-l.x,q.y-l.y)/Math.max(.05,(t-l.t)/1000):0;q.t=t;P.push(q);
+    // keep only the sharpest picture for each place, so the phone's memory does not fill up
+    for(const k of['x'+Math.round(q.x/.12)+(Math.floor(t/12000)),'y'+Math.round(q.y/.12)+(Math.floor(t/12000))]){const o=best.get(k);if(!o||q.sharp>o.sharp){q.pic||=draw(v,w,h);q.uses=(q.uses||0)+1;if(o&&!--o.uses)o.pic=null;best.set(k,q)}}
+    if(best.size>70)break;fast=!q.ok||sp>.5?5:Math.max(0,fast-1);
+    $('overN').textContent=fast?'Slower':'Good';$('overT').textContent=fast?'move the phone more slowly':'keep moving to the other side';$('over').classList.toggle('bad2',!!fast);await sleep(Math.max(20,1000/CFG.live-(performance.now()-t0-t)));if(me!==job)return}
+  $('over').classList.remove('bad2');off();think({P,lost:f.path.lost,get:async p=>p.pic},me)}
 
-async function open(f){const me=++job,u=URL.createObjectURL(f);$('say').textContent='Opening…';try{const F=[];
-  if(f.type.startsWith('image/')){const i=new Image();i.src=u;await i.decode();F.push(grab(i,i.naturalWidth,i.naturalHeight))}
-  else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;const ev=n=>new Promise((r,j)=>{const t=setTimeout(()=>j(Error('slow')),15000);v.addEventListener(n,()=>{clearTimeout(t);r()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);j(Error('bad'))},{once:true})});
-    await ev('loadeddata');const d=Number.isFinite(v.duration)?Math.min(v.duration,120):0,n=d>15?CFG.fileFrames:CFG.frames;if(!d)F.push(grab(v,v.videoWidth,v.videoHeight));for(let i=0;d&&i<n;i++){const p=ev('seeked');v.currentTime=(i+.5)*d/n;await p;if(me!==job)return;F.push(grab(v,v.videoWidth,v.videoHeight))}v.removeAttribute('src');v.load()}
-  if(me===job)think(F,me)}catch{if(me===job)reset('That file could not be opened. Try another video or photo.')}finally{URL.revokeObjectURL(u)}}
+async function open(f){const me=++job,u=URL.createObjectURL(f);$('say').textContent='Opening…';let v;try{
+  if(f.type.startsWith('image/')){const i=new Image();i.src=u;await i.decode();const w=i.naturalWidth,h=i.naturalHeight,P=[];
+    // a panorama is one very wide picture: check it piece by piece
+    if(w/h>2.1){const pw=h*1.5,n=Math.ceil((w-pw)/(pw*.55))+1;for(let k=0;k<n;k++){const x=k*(w-pw)/(n-1);P.push({x:x/pw,y:0,sharp:1,ok:true,pic:draw(i,w,h,x,0,pw,h)})}}else P.push({x:0,y:0,sharp:1,ok:true,pic:draw(i,w,h,0,0,w,h,1600)});
+    if(me===job)await think({P,all:true,lost:0,get:async p=>p.pic},me)}
+  else{v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;const ev=n=>new Promise((r,j)=>{const t=setTimeout(()=>j(Error('slow')),15000);v.addEventListener(n,()=>{clearTimeout(t);r()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);j(Error('bad'))},{once:true})});
+    const go=async t=>{const p=ev('seeked');v.currentTime=t;await p};
+    await ev('loadeddata');const w=v.videoWidth,h=v.videoHeight,d=Number.isFinite(v.duration)?Math.min(v.duration,90):0,n=Math.max(1,Math.floor(d*CFG.fps)),F=follower(),P=[];
+    for(let i=0;i<n;i++){const t=(i+.5)*d/n;if(d)await go(t);if(me!==job)return;P.push({...F.add(v,w,h),t});if(i%5===0)$('say').textContent=`Reading the video: ${Math.round(100*i/n)}%`}
+    await think({P,lost:F.path.lost,get:async p=>{if(d)await go(p.t);return draw(v,w,h)}},me)}
+  }catch(e){console.warn(e);if(me===job)reset('That file could not be opened. Try another video or photo.')}finally{if(v){v.removeAttribute('src');v.load()}URL.revokeObjectURL(u)}}
+
+// q: 1 turns the picture clockwise, 3 the other way
+function turn(c,q){if(!q)return c;const o=document.createElement('canvas');o.width=c.height;o.height=c.width;const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(q*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
+// If the phone's rotation lock is on, a sideways video arrives lying on its side. The right way up is the one that shows hens.
+async function upright(V){const s=p=>p.reduce((a,d)=>a+(d.c===0&&d.p>.3?d.p:0),0);const T=[0,0,0,0];for(const c of V)for(const q of[0,1,3])T[q]+=s(await look(turn(c,q),640));const q=T[1]>T[3]?1:3;return T[q]>T[0]*1.25+.5?q:0}
 
 // Hens move, so use one real frame. Steady camera: the one at the upper quarter of the counts.
 // Moving camera (counts differ a lot): the one that shows the most hens.
@@ -46,24 +68,36 @@ self.combine=function(R){const hens=R.map(r=>r.filter(d=>d.c===0)),ord=hens.map(
   R.forEach((r,i)=>r.filter(d=>d.c===1).forEach(d=>{const c=C.find(c=>Math.hypot(c.x-d.x,c.y-d.y)<Math.max(d.w,d.h)*.6);if(c){if(i===best){c.x=d.x;c.y=d.y}c.s.add(i);c.p=Math.max(c.p,d.p);c.sure||=d.sure}else C.push({...d,s:new Set([i])})}));
   return{best,dots:[...hens[best],...C.filter(c=>moving?c.s.has(best):c.s.size>=Math.ceil(R.length/3))].map(d=>({c:d.c,x:d.x,y:d.y,sure:d.sure}))}};
 
-async function think(F,me){frame=F[0];dots=[];undo=[];set('think');paint();$('say').textContent=model==='wait'?'Getting the counter ready…':'Counting…';await loaded();if(me!==job)return;
+// one wide picture from the views; each view fills the strip that it was counted in
+function wide(K,cut,V){const w=V[0].width,h=V[0].height,k=Math.min(1,900/h),W=w*k,H=h*k,x0=K[0].x,y0=Math.min(...K.map(p=>p.y)),y1=Math.max(...K.map(p=>p.y)),c=document.createElement('canvas');c.width=Math.round((K.at(-1).x-x0+1)*W);c.height=Math.round((y1-y0+1)*H);const x=c.getContext('2d');x.fillStyle='#2a1508';x.fillRect(0,0,c.width,c.height);
+  K.forEach((p,i)=>{const l=Math.max(0,cut[i]-p.x),r=Math.min(1,cut[i+1]-p.x);if(r>l)x.drawImage(V[i],l*w,0,(r-l)*w,h,(p.x+l-x0)*W,(p.y-y0)*H,(r-l)*W+1,H)});
+  return{c,at:d=>({c:d.c,sure:d.sure,x:(d.x-x0)*W/c.width,y:(d.y-y0)*H/c.height})}}
+
+async function think(src,me){let slow=src.lost>0;dots=[];undo=[];const first=await src.get(src.P.find(p=>p.pic)||src.P[0]);if(me!==job)return;frame=first;set('think');paint();$('say').textContent=model==='wait'?'Getting the counter ready…':'Counting…';await loaded();if(me!==job)return;
   if(model==='fail'){set('result');$('say').textContent='The counter could not load. Tap each hen to mark it.';return refresh(true)}
-  const R=[],K=[];let i=0;for(const f of F){$('say').textContent=F.length>1?`Counting: ${++i} of ${F.length}`:'Counting…';try{const r=await look(await createImageBitmap(f));if(me!==job)return;R.push(r);K.push(f)}catch{if(me!==job)return}}
-  if(!R.length){set('result');$('say').textContent='Counting did not work on this phone. Tap each hen to mark it.';return refresh(true)}
-  const c=combine(R);frame=K[c.best];dots=c.dots;set('result');refresh()}
+  try{let P=src.P,q=0;const have=()=>P.filter(p=>p.pic||!src.P.some(o=>o.pic));
+    if(P.length){const h=have(),n=h.length,pk=(a,b)=>h.slice(Math.floor(n*a),Math.max(Math.floor(n*a)+1,Math.floor(n*b))).reduce((x,y)=>y.sharp>x.sharp?y:x),T=[...new Set(n>5?[pk(.2,.5),pk(.5,.8)]:[h[n>>1]])],V=[];for(const t of T)V.push(await src.get(t));q=await upright(V);if(me!==job)return}
+    if(q===1)P=P.map(p=>({...p,x:-p.y,y:p.x}));if(q===3)P=P.map(p=>({...p,x:p.y,y:-p.x}));
+    let K;if(src.all)K=P;else{const A=Sweep.pass(P),X=A.map(p=>p.x),r=Math.max(...X)-Math.min(...X),keep=l=>l.filter(p=>p.pic||!src.P.some(o=>o.pic));
+      if(r<.2){const h=keep(P),n=h.length;K=n<3?h:[0,1,2].map(i=>h.slice(Math.floor(i*n/3),Math.floor((i+1)*n/3)).reduce((x,y)=>y.sharp>x.sharp?y:x));K.still=true}else K=Sweep.choose(keep(A));self.sweepInfo={range:r,from:A[0].t,to:A.at(-1).t,turn:q,views:K.length}}
+    const V=[],D=[];let i=0;for(const p of K){$('say').textContent=K.length>1?`Counting: part ${++i} of ${K.length}`:'Counting…';const c=turn(await src.get(p),q);if(me!==job)return;frame=c;paint();const d=await look(c);if(me!==job)return;V.push(c);D.push(d)}
+    if(K.still){const c=combine(D);frame=V[c.best];dots=c.dots;slow=false}else if(K.length===1){frame=V[0];dots=D[0].map(d=>({c:d.c,x:d.x,y:d.y,sure:d.sure}))}
+    else{const j=Sweep.join(K,D),m=wide(j.K,j.cut,V);frame=m.c;dots=j.dots.map(m.at)}
+    set('result');$('stage').classList.toggle('wide',frame.width>frame.height*1.1);refresh();if(slow)$('say').textContent='The phone moved too fast in one place, so some hens may be missing. Count again more slowly.'}
+  catch(e){console.warn(e);if(me!==job)return;set('result');$('say').textContent='Counting did not work on this phone. Tap each hen to mark it.';refresh(true)}}
 
 const N=c=>dots.filter(d=>d.c===c).length,hens=()=>N(0)+nest;
-function paint(){if(!frame)return;const c=$('shot'),x=c.getContext('2d');if(c.width!==frame.width||c.height!==frame.height){c.width=frame.width;c.height=frame.height}x.drawImage(frame,0,0);const u=c.width/Math.max(1,c.getBoundingClientRect().width||390);
+function paint(){if(!frame||state==='idle')return;const c=$('shot'),x=c.getContext('2d');if(c.width!==frame.width||c.height!==frame.height){c.width=frame.width;c.height=frame.height}x.drawImage(frame,0,0);const u=c.width/Math.max(1,c.getBoundingClientRect().width||390);
   for(const d of dots){x.beginPath();const X=d.x*c.width,Y=d.y*c.height;d.c?x.ellipse(X,Y,6*u,8*u,0,0,7):x.arc(X,Y,7*u,0,7);x.fillStyle=d.c?'#1677ff':d.sure?'#d7261e':'#ffc629';x.fill();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke()}}
 function refresh(quiet){paint();$('nest').textContent=nest;$('mHen').setAttribute('aria-pressed',!mark);$('mEgg').setAttribute('aria-pressed',!!mark);$('bUndo').disabled=!undo.length;
   const h=hens(),t=Store.total(),y=dots.filter(d=>!d.c&&!d.sure).length;$('overN').textContent=`${h} of ${t} hens`;$('overT').textContent=pl(N(1),'egg');if(quiet)return;
-  $('say').textContent=(h===t?'All here.':h<t?`${t-h} not seen. Tap any hen without a dot, or count again.`:`${h-t} more than your total. Tap a wrong dot to remove it.`)+(y?` Check the ${y===1?'yellow dot':y+' yellow dots'}: the counter was not sure.`:'')}
+  $('say').textContent=(h===t?(y?'Same as your total.':'All here.'):h<t?`${t-h} not seen. Tap any hen without a dot, or count again.`:`${h-t} more than your total. Tap a wrong dot to remove it.`)+($('stage').classList.contains('wide')?' Slide the picture sideways to see all of it.':'')+(y?` Check the ${y===1?'yellow dot':y+' yellow dots'}: the counter was not sure.`:'')}
 const step=()=>undo.push({dots:[...dots],nest});
 $('shot').onclick=e=>{if(state!=='result')return;const r=$('shot').getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let b=-1,m=16;dots.forEach((d,i)=>{const q=Math.hypot(d.x*r.width-X,d.y*r.height-Y);if(d.c===mark&&q<m){m=q;b=i}});step();b>=0?dots.splice(b,1):dots.push({c:mark,x:X/r.width,y:Y/r.height,sure:true});refresh()};
 $('bUndo').onclick=()=>{const u=undo.pop();if(u){dots=u.dots;nest=u.nest;refresh()}};
 $('mHen').onclick=()=>{mark=0;refresh()};$('mEgg').onclick=()=>{mark=1;refresh()};
 $('nPlus').onclick=()=>{step();nest++;refresh()};$('nMinus').onclick=()=>{if(nest){step();nest--;refresh()}};
-$('bCount').onclick=record;$('bStop').onclick=()=>reset('Stopped. Nothing was saved.');$('bAgain').onclick=()=>{reset();record()};
+$('bCount').onclick=record;$('bStop').onclick=()=>state==='rec'?done=true:reset('Stopped. Nothing was saved.');$('bAgain').onclick=()=>{reset();record()};
 $('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)open(f)};
 $('bSave').onclick=async()=>{const h=hens(),t=Store.total(),g=N(1);let died=0,extra=0;
   if(h<t){const a=await ask({t:`${pl(t-h,'hen')} ${t-h===1?'is':'are'} missing`,p:'What happened?',b:[['again','Count again',1],['miss','Still missing'],['died',t-h===1?'It died':'They died'],[null,'Go back']]});if(!a)return;if(a.v==='again'){reset();return record()}if(a.v==='died')died=t-h}
