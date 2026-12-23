@@ -1,6 +1,7 @@
 // Settings for counting. Chosen by testing on photos and videos of a real shed.
 self.CFG = {
   file: 'model/shed.onnx',
+  mb: 38,          // size of the model file, for the progress bar
   long: 1280,      // pictures are checked at this size
   find: [          // what to look for: class in the model, lowest score to show, score to be sure
     { c: 0, cls: 14, maybe: 0.15, sure: 0.35 },   // hens
