@@ -51,8 +51,8 @@ async function open(f){const me=++job,u=URL.createObjectURL(f);$('say').textCont
     if(me===job)await think({P,all:true,lost:0,get:async p=>p.pic},me)}
   else{v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;const ev=n=>new Promise((r,j)=>{const t=setTimeout(()=>j(Error('slow')),15000);v.addEventListener(n,()=>{clearTimeout(t);r()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);j(Error('bad'))},{once:true})});
     const go=async t=>{const p=ev('seeked');v.currentTime=t;await p};
-    await ev('loadeddata');const w=v.videoWidth,h=v.videoHeight,d=Number.isFinite(v.duration)?Math.min(v.duration,90):0,n=Math.max(1,Math.floor(d*CFG.fps)),F=follower(),P=[];
-    for(let i=0;i<n;i++){const t=(i+.5)*d/n;if(d)await go(t);if(me!==job)return;P.push({...F.add(v,w,h),t});if(i%5===0)$('say').textContent=`Reading the video: ${Math.round(100*i/n)}%`}
+    await ev('loadeddata');const w=v.videoWidth,h=v.videoHeight,d=Number.isFinite(v.duration)?Math.min(v.duration,90):0,n=Math.max(1,Math.floor(d*(d<=20?CFG.fps*2:CFG.fps))),F=follower(),P=[];
+    for(let i=0;i<n;i++){const t=(i+.5)*d/n;if(d)await go(t);if(me!==job)return;P.push({...F.add(v,w,h),t});if(i%10===0)$('say').textContent=`Reading the video: ${Math.round(100*i/n)}%`}
     await think({P,lost:F.path.lost,get:async p=>{if(d)await go(p.t);return draw(v,w,h)}},me)}
   }catch(e){console.warn(e);if(me===job)reset('That file could not be opened. Try another video or photo.')}finally{if(v){v.removeAttribute('src');v.load()}URL.revokeObjectURL(u)}}
 
