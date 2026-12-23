@@ -57,3 +57,4 @@ dialog{border:0;border-radius:24px;width:min(440px,calc(100% - 24px));background
  [data-s=rec] #dock{left:auto;right:calc(24px + env(safe-area-inset-right,0px));top:0;bottom:0}[data-s=result] main{padding-bottom:0}
  [data-s=result] #v-count{display:grid;grid-template-columns:57.5vw 1fr;padding-right:0}[data-s=result] #stage{margin-right:0;position:sticky;top:0;height:100vh}[data-s=result] #panel{padding:0 max(16px,env(safe-area-inset-right,0px)) 84px 16px}#acts{left:57.5%;padding:10px 16px calc(10px + var(--safe))}#acts button{font-size:16px;padding:8px}#key{gap:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#boot{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;font-size:19px;font-weight:600}#boot img{border-radius:24px}#boot p{margin:0}

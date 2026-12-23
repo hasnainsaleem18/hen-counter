@@ -49,17 +49,23 @@ async function record(){const me=++job;done=false;$('say').textContent='';
     $('overN').textContent=fast?'Slower':'Good';$('overT').textContent=fast?'Move the phone more slowly':'Keep moving to the other side';$('over').classList.toggle('bad2',!!fast);await sleep(Math.max(20,1000/CFG.live-(performance.now()-t0-t)));if(me!==job)return}
   $('over').classList.remove('bad2');off();think({P,lost:f.path.lost,get:async p=>p.pic},me)}
 
-async function open(f){const me=++job,u=URL.createObjectURL(f);$('say').textContent='Opening…';let v;try{
-  if(f.type.startsWith('image/')){const i=new Image();i.src=u;await i.decode();const w=i.naturalWidth,h=i.naturalHeight,P=[];
+async function open(f){reset();const me=job,u=URL.createObjectURL(f),photo=f.type?f.type.startsWith('image/'):/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);let v;$('shot').width=$('shot').height=1;set('think');bar(.02);$('say').textContent=photo?'Opening the photo':'Opening the video';try{
+  if(photo){const i=new Image();i.src=u;await i.decode();const w=i.naturalWidth,h=i.naturalHeight,P=[];
     // a panorama is one very wide picture: check it piece by piece
     if(w/h>2.1){const pw=h*1.5,n=Math.ceil((w-pw)/(pw*.55))+1;for(let k=0;k<n;k++){const x=k*(w-pw)/(n-1);P.push({x:x/pw,y:0,sharp:1,ok:true,pic:draw(i,w,h,x,0,pw,h)})}}else P.push({x:0,y:0,sharp:1,ok:true,pic:draw(i,w,h,0,0,w,h,1600)});
     if(me===job)await think({P,all:true,lost:0,get:async p=>p.pic},me)}
-  else{v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;const ev=n=>new Promise((r,j)=>{const t=setTimeout(()=>j(Error('slow')),15000);v.addEventListener(n,()=>{clearTimeout(t);r()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);j(Error('bad'))},{once:true})});
-    const go=async t=>{const p=ev('seeked');v.currentTime=t;await p};
-    await ev('loadeddata');const w=v.videoWidth,h=v.videoHeight,d=Number.isFinite(v.duration)?Math.min(v.duration,90):0,n=Math.max(1,Math.floor(d*(d<=20?CFG.fps*2:CFG.fps))),F=follower(),P=[];
-    for(let i=0;i<n;i++){const t=(i+.5)*d/n;if(d)await go(t);if(me!==job)return;P.push({...F.add(v,w,h),t});if(i%10===0){$('say').textContent='Reading the video';bar(i/n)}}
-    await think({P,lost:F.path.lost,get:async p=>{if(d)await go(p.t);return draw(v,w,h)}},me)}
-  }catch(e){console.warn(e);if(me===job)reset('That file could not be opened. Try another video or photo.')}finally{if(v){v.removeAttribute('src');v.load()}URL.revokeObjectURL(u)}}
+  else{const till=(ok,ms)=>new Promise(r=>{const t0=performance.now(),c=()=>{if(ok()||v.error||performance.now()-t0>ms){clearInterval(i);r(!v.error&&ok())}},i=setInterval(c,15);c()});
+    // iPhones only decode a video that is on the page and has been started once
+    const mount=async()=>{if(v){v.removeAttribute('src');v.load();v.remove()}v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.preload='auto';v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.append(v);
+      v.src=u;v.load();if(!await till(()=>v.readyState>=1,20000))throw Error('read');if(v.readyState<2||!v.videoWidth){const p=v.play();await Promise.race([p?.catch(()=>{}),sleep(3000)])}v.pause();if(!await till(()=>v.readyState>=2,10000)||!v.videoWidth)throw Error('read')};
+    await mount();let miss=0;
+    const jump=async(t,ms)=>{let hit=false;const on=()=>hit=true;v.addEventListener('seeked',on,{once:true});v.currentTime=t;const ok=await till(()=>hit&&!v.seeking&&v.readyState>=2,ms);v.removeEventListener('seeked',on);return ok};
+    // Safari can get stuck after a few hundred jumps: open the video again and carry on from the same place
+    const go=async t=>{let ok=await jump(t,3000);if(!ok&&me===job){await mount();ok=await jump(t,5000)}miss=ok?0:miss+1;if(miss>3)throw Error('seek');return ok};
+    const w=v.videoWidth,h=v.videoHeight,d=Number.isFinite(v.duration)?Math.min(v.duration,90):0,n=Math.max(1,Math.floor(d*(d<=20?CFG.fps*2:CFG.fps))),F=follower(),P=[];$('say').textContent='Reading the video';
+    for(let i=0;i<n;i++){const t=(i+.5)*d/n,ok=!d||await go(t);if(me!==job)return;if(ok)P.push({...F.add(v,w,h),t});if(i%5===0){bar(i/n);frame=draw(v,w,h,0,0,w,h,640);paint()}}
+    if(!P.length)throw Error('seek');await think({P,lost:F.path.lost,get:async p=>{if(d)await go(p.t);return draw(v,w,h)}},me)}
+  }catch(e){console.warn(e);if(me===job)reset(photo?'This browser could not open that photo. Try a JPG photo or a video.':'This browser could not open that video. Try another browser, or press Start counting and record here.')}finally{if(v){v.removeAttribute('src');v.load();v.remove()}URL.revokeObjectURL(u)}}
 
 // q: 1 turns the picture clockwise, 3 the other way
 function turn(c,q){if(!q)return c;const o=document.createElement('canvas');o.width=c.height;o.height=c.width;const x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(q*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
@@ -105,7 +111,9 @@ $('zIn').onclick=()=>setZoom(zoom*1.5);$('zOut').onclick=()=>setZoom(zoom/1.5);
 $('bClose').onclick=async()=>{if(state==='rec')return reset('Stopped. Nothing was saved.');if(await ask({t:'Close this count?',p:'It has not been saved.',b:[[1,'Close without saving',1],[null,'Go back']]}))reset()};
 $('nPlus').onclick=()=>{step();nest++;refresh()};$('nMinus').onclick=()=>{if(nest){step();nest--;refresh()}};
 $('bCount').onclick=record;$('bStop').onclick=()=>state==='rec'?done=true:reset('Stopped. Nothing was saved.');$('bAgain').onclick=()=>{reset();record()};
-$('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)open(f)};
+// The box is cleared only when the file is finished with, because clearing it early can drop the file in some browsers.
+$('file').onchange=()=>{const f=$('file').files[0];if(f)open(f).finally(()=>{$('file').value=''})};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer?.files[0];if(f&&state==='idle'&&view==='count')open(f)});
 $('bSave').onclick=async()=>{let h=hens();const t=Store.total(),g=N(1);let died=0,extra=0;
   if(h<t){const a=await ask({t:`${pl(t-h,'hen')} not seen`,p:'What happened?',b:[['again','Count again',1],['here',t-h===1?'It is here, just hidden':'All are here, some were hidden'],['miss','Still missing'],['died',t-h===1?'It died':'They died'],[null,'Go back']]});if(!a)return;if(a.v==='again'){reset();return record()}if(a.v==='died')died=t-h;if(a.v==='here')h=t}
   if(h>t){const a=await ask({t:`${h-t} more than your total`,p:`Your total is ${t}. Did you get new hens?`,b:[['keep','No, keep my total',1],['more',`Yes, change it to ${h}`],[null,'Go back']]});if(!a)return;if(a.v==='more')extra=h-t}
