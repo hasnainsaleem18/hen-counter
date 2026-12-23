@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hen counter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Count the hens and eggs in a shed from a short video. Runs on your phone.">
+<meta name="theme-color" content="#ffc629"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<main>
+<section id="v-count">
+ <div id="stage"><video id="cam" playsinline muted hidden></video><canvas id="shot" hidden></canvas>
+  <div id="idle"><img src="icon.svg" alt="" width="150" height="150"><h1>Count the hens</h1><p>Turn the phone sideways and stand back until all the hens fit in the picture.</p></div>
+  <div id="over" hidden><b id="overN"></b><span id="overT"></span></div></div>
+ <p id="say" role="status"></p>
+ <div id="ready"><button class="go big" id="bCount">Count</button><label class="btn" for="file">Use a saved video or photo</label><input type="file" id="file" accept="video/*,image/*"></div>
+ <button class="big" id="bStop" hidden>Stop</button>
+ <div id="result" hidden>
+  <div class="line"><div class="seg" role="group" aria-label="What your taps mark"><button id="mHen" aria-pressed="true">Hens</button><button id="mEgg" aria-pressed="false">Eggs</button></div><button id="bUndo">Undo</button></div>
+  <div class="line"><span>Hens not in the picture<br><small class="soft">For example, inside a crate</small></span><div class="step"><button id="nMinus" aria-label="One fewer hen not in the picture">−</button><b id="nest">0</b><button id="nPlus" aria-label="One more hen not in the picture">+</button></div></div>
+  <div class="two"><button id="bAgain">Count again</button><button class="go" id="bSave">Save</button></div></div>
+</section>
+<section id="v-today" hidden>
+ <div class="hero"><b id="tTotal">0</b><span>hens in your shed</span></div>
+ <div id="tWarn" class="warn" hidden><p id="tWarnT"></p><button id="bFound">Found</button></div>
+ <p id="tLast" class="soft"></p>
+ <div class="line"><span class="lead">Eggs today</span><div class="step"><button id="eMinus" aria-label="One fewer egg">−</button><b id="tEggs">0</b><button id="ePlus" aria-label="One more egg">+</button></div></div>
+ <div class="two"><button id="bDied">Hen died</button><button id="bNew">New hen</button></div>
+</section>
+<section id="v-history" hidden><h1>History</h1>
+ <div class="line"><button id="mPrev">Earlier</button><b id="mName"></b><button id="mNext">Later</button></div>
+ <div id="cal"></div><div id="day"></div>
+ <h2>Keep your records safe</h2><p class="soft">Records are only on this phone. Save a backup now and then.</p>
+ <div class="two"><button id="bBackup">Backup</button><label class="btn" for="rest">Restore</label></div><input type="file" id="rest" accept=".json,application/json">
+ <p class="soft"><a href="CREDITS.md">Credits and licence</a></p>
+</section>
+</main>
+<nav aria-label="Main"><a href="#count">Count</a><a href="#today">Today</a><a href="#history">History</a></nav>
+<dialog id="dlg"><form method="dialog"><h2 id="dT"></h2><p id="dP"></p><input id="dN" type="number" inputmode="numeric" min="0" step="1" aria-labelledby="dT"><p id="dE" class="bad" role="alert"></p><div id="dB"></div></form></dialog>
+<script src="offline.js"></script><script src="config.js"></script><script src="store.js"></script><script src="app.js"></script>
+</body></html>
