@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),D=Store.day,show=(i,v)=>$(i).hidden=!v;
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
-let holding=false,state='idle',job=0,dots=[],undo=[],nest=0,mark=0,frame=null,stream=null,model='wait',view='count',mon=new Date(),pick=D(Date.now());
+let holding=false,state='idle',job=0,dots=[],same=[],undo=[],nest=0,mark=0,frame=null,stream=null,model='wait',view='count',mon=new Date(),pick=D(Date.now());
 
 // ---- dialog: returns the value of the pressed button, or null
 function ask({t,p='',n,b,check}){return new Promise(res=>{$('dT').textContent=t;$('dP').textContent=p;$('dE').textContent='';show('dN',n!==undefined);$('dN').value=n??'';
@@ -26,13 +26,15 @@ let zoom=1,slid=false;$('pan').addEventListener('scroll',()=>{if($('pan').scroll
 function fit(){if(state!=='result'||!frame)return;const side=matchMedia('(orientation:landscape) and (max-height:500px)').matches,W=$('pan').clientWidth,H=side?innerHeight:Math.min(innerHeight*.52,560),w=frame.width,h=frame.height,k=(w>h*1.1?Math.max(W/w,Math.min(H,w>h*1.6&&!side?H*.8:H)/h):h>w*2.1?W*.8/w:Math.min(W/w,H/h))*zoom;$('pan').style.maxHeight=H+'px';$('pan').style.height=side?H+'px':'';$('shot').style.width=w*k+'px';$('shot').style.height=h*k+'px';if(!slid)show('hint',w*k>W+20);$('zOut').disabled=zoom<=1;$('zIn').disabled=zoom>=4}
 function setZoom(z){const p=$('pan'),x=(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=(p.scrollTop+p.clientHeight/2)/p.scrollHeight;zoom=Math.max(1,Math.min(4,z));paint();p.scrollLeft=x*p.scrollWidth-p.clientWidth/2;p.scrollTop=y*p.scrollHeight-p.clientHeight/2}
 function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null}
-function reset(m='',ok){holding=false;job++;off();dots=[];undo=[];nest=0;mark=0;frame=null;set('idle');$('say').textContent=m;$('say').className=ok?'ok':'';for(const c of[$('pan'),$('shot')])c.removeAttribute('style')}
+function reset(m='',ok){holding=false;job++;off();dots=[];same=[];undo=[];nest=0;mark=0;frame=null;set('idle');$('say').textContent=m;$('say').className=ok?'ok':'';for(const c of[$('pan'),$('shot')])c.removeAttribute('style')}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const draw=(src,w,h,sx=0,sy=0,sw=w,sh=h,max=CFG.long)=>{const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c};
 // follows the camera with small copies of the picture
 function follower(){const p=new Sweep.Path(),a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=Sweep.N;const ax=a.getContext('2d',{willReadFrequently:true}),bx=b.getContext('2d',{willReadFrequently:true});
   return{path:p,add(v,w,h){if(!b.width||b.dataset.s!==w+'x'+h){const k=480/Math.max(w,h);b.width=Math.round(w*k);b.height=Math.round(h*k);b.dataset.s=w+'x'+h}bx.drawImage(v,0,0,b.width,b.height);ax.drawImage(b,0,0,Sweep.N,Sweep.N);
-    return{...p.add(ax.getImageData(0,0,Sweep.N,Sweep.N).data),sharp:Sweep.sharp(bx.getImageData(0,0,b.width,b.height).data,b.width,b.height)}}}}
+    // g: a small grey copy, used later to follow each hen from one part to the next
+    const d=bx.getImageData(0,0,b.width,b.height).data,g=new Uint8Array(b.width*b.height);for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=.3*d[j]+.59*d[j+1]+.11*d[j+2];
+    return{...p.add(ax.getImageData(0,0,Sweep.N,Sweep.N).data),sharp:Sweep.sharp(d,b.width,b.height),g,gw:b.width}}}}
 
 // Opens the camera as wide as it can go. The 4:3 picture is the whole sensor; the usual 16:9 one is cut from it and shows less.
 // Phones with an extra wide lens (0.5x) start on it, and a button switches back.
@@ -96,11 +98,18 @@ self.combine=function(R){const hens=R.map(r=>r.filter(d=>d.c===0)),ord=hens.map(
 
 // one wide picture from the views; each view fills the strip that it was counted in
 // tall: the phone moved up or down, so x runs down the picture and y runs across
-function wide(K,cut,V,tall){const w=V[0].width,h=V[0].height,k=Math.min(1,900/(tall?w:h)),W=w*k,H=h*k,x0=K[0].x,y0=Math.min(...K.map(p=>p.y)),y1=Math.max(...K.map(p=>p.y)),c=document.createElement('canvas');c.width=Math.round(((tall?y1-y0:K.at(-1).x-x0)+1)*W);c.height=Math.round(((tall?K.at(-1).x-x0:y1-y0)+1)*H);const x=c.getContext('2d');x.fillStyle='#2a1508';x.fillRect(0,0,c.width,c.height);
+function wide(K,cut,V,tall,dots){const w=V[0].width,h=V[0].height,k=Math.min(1,900/(tall?w:h)),W=w*k,H=h*k,x0=K[0].x,y0=Math.min(...K.map(p=>p.y)),y1=Math.max(...K.map(p=>p.y)),c=document.createElement('canvas');c.width=Math.round(((tall?y1-y0:K.at(-1).x-x0)+1)*W);c.height=Math.round(((tall?K.at(-1).x-x0:y1-y0)+1)*H);const x=c.getContext('2d');x.fillStyle='#2a1508';x.fillRect(0,0,c.width,c.height);
   K.forEach((p,i)=>{const l=Math.max(0,cut[i]-p.x),r=Math.min(1,cut[i+1]-p.x);if(r>l)tall?x.drawImage(V[i],0,l*h,w,(r-l)*h,(p.y-y0)*W,(p.x+l-x0)*H,W,(r-l)*H+1):x.drawImage(V[i],l*w,0,(r-l)*w,h,(p.x+l-x0)*W,(p.y-y0)*H,(r-l)*W+1,H)});
+  // a hen that was counted in another view than the one shown here: put its own picture under its dot
+  for(const d of dots)if(d.r>0){const p=K[d.v],u=d.x-p.x,v=d.y-p.y,[a,b,m,n]=tall?[v,u,d.h,d.w]:[u,v,d.w,d.h],X=(tall?d.y-y0:d.x-x0)*W,Y=(tall?d.x-x0:d.y-y0)*H;x.save();x.beginPath();x.ellipse(X,Y,m*W/2,n*H/2,0,0,7);x.clip();x.drawImage(V[d.v],(a-m/2)*w,(b-n/2)*h,m*w,n*h,X-m*W/2,Y-n*H/2,m*W,n*H);x.restore()}
   return{c,at:d=>({c:d.c,sure:d.sure,x:(tall?d.y-y0:d.x-x0)*W/c.width,y:(tall?d.x-x0:d.y-y0)*H/c.height})}}
 
-async function think(src,me){let slow=src.lost>0;dots=[];undo=[];const first=await src.get(src.P.find(p=>p.pic)||src.P[0]);if(me!==job)return;frame=first;set('think');bar(.03);paint();$('say').textContent=model==='wait'?'Getting the counter ready…':'Counting…';holding=true;await loaded();holding=false;if(me!==job)return;
+// Which hen in one view is which hen in the next: follows each one through the small grey pictures in between.
+async function links(A,K,D,q){if(!A[0].g)return[];const F={w:A[0].gw,h:A[0].g.length/A[0].gw,P:A,g:A.map(p=>p.g)},n=K.map(k=>A.findIndex(p=>p.g===k.g)),T=[],
+    back=l=>q===1?l.map(d=>({...d,x:d.y,y:1-d.x,w:d.h,h:d.w})):q===3?l.map(d=>({...d,x:1-d.y,y:d.x,w:d.h,h:d.w})):l;
+  $('say').textContent='Checking that no hen is counted twice';for(let i=1;i<K.length;i++){await sleep(20);T.push(Sweep.link(F,n[i-1],n[i],back(D[i-1]),back(D[i])))}return T}
+
+async function think(src,me){let slow=src.lost>0;dots=[];same=[];undo=[];const first=await src.get(src.P.find(p=>p.pic)||src.P[0]);if(me!==job)return;frame=first;set('think');bar(.03);paint();$('say').textContent=model==='wait'?'Getting the counter ready…':'Counting…';holding=true;await loaded();holding=false;if(me!==job)return;
   if(model==='fail'){set('result');$('say').textContent='The counter could not load. Tap each hen to mark it.';return refresh(true)}
   try{let P=src.P,q=0;const have=()=>P.filter(p=>p.pic||!src.P.some(o=>o.pic));
     if(P.length){const h=have(),n=h.length,pk=(a,b)=>h.slice(Math.floor(n*a),Math.max(Math.floor(n*a)+1,Math.floor(n*b))).reduce((x,y)=>y.sharp>x.sharp?y:x),T=[...new Set(n>5?[pk(.2,.5),pk(.5,.8)]:[h[n>>1]])],V=[];for(const t of T)V.push(await src.get(t));q=await upright(V);if(me!==job)return}
@@ -110,14 +119,16 @@ async function think(src,me){let slow=src.lost>0;dots=[];undo=[];const first=awa
       if(src.still||r<.2){const h=keep(P),n=h.length;K=n<3?h:[0,1,2].map(i=>h.slice(Math.floor(i*n/3),Math.floor((i+1)*n/3)).reduce((x,y)=>y.sharp>x.sharp?y:x));K.still=true}else K=Sweep.choose(keep(A));self.sweepInfo={range:r,from:A[0].t,to:A.at(-1).t,turn:q,tall,views:K.length}}
     const V=[],D=[];let i=0;for(const p of K){$('say').textContent=K.length>1?`Counting: part ${++i} of ${K.length}`:'Counting…';bar(K.length>1?(i-.5)/K.length:.5);const c=turn(await src.get(p),q);if(me!==job)return;frame=c;paint();const d=await look(c);if(me!==job)return;V.push(c);D.push(d)}
     if(K.still){const c=combine(D);frame=V[c.best];dots=c.dots;slow=false}else if(K.length===1){frame=V[0];dots=D[0].map(d=>({c:d.c,x:d.x,y:d.y,sure:d.sure}))}
-    else{const j=Sweep.join(K,tall?D.map(swap):D),m=wide(j.K,j.cut,V,tall);frame=m.c;dots=j.dots.map(m.at)}
+    else{const j=Sweep.join(K,tall?D.map(swap):D,await links(src.P,K,D,q)),m=wide(j.K,j.cut,V,tall,j.dots);if(me!==job)return;frame=m.c;dots=j.dots.map(m.at);same=j.dots.flatMap(d=>d.again).map(m.at)}
     set('result');refresh();if(slow)$('say').textContent='The phone moved too fast in one place, so some hens may be missing. Count again more slowly.'}
   catch(e){console.warn(e);if(me!==job)return;set('result');$('say').textContent='Counting did not work on this phone. Tap each hen to mark it.';refresh(true)}}
 
 const N=c=>dots.filter(d=>d.c===c).length,hens=()=>N(0)+nest;
 function paint(){if(!frame||state==='idle')return;fit();const c=$('shot'),x=c.getContext('2d');if(c.width!==frame.width||c.height!==frame.height){c.width=frame.width;c.height=frame.height}x.drawImage(frame,0,0);const u=c.width/Math.max(1,c.getBoundingClientRect().width||390);
+  // the same hen seen a second time: an empty ring, not counted
+  for(const d of same){const X=d.x*c.width,Y=d.y*c.height;for(const[l,s]of[[2.2,'#0008'],[1,'#fff']]){x.beginPath();x.arc(X,Y,2.8*u,0,7);x.lineWidth=l*u;x.strokeStyle=s;x.stroke()}}
   for(const d of dots){x.beginPath();const X=d.x*c.width,Y=d.y*c.height;d.c?x.ellipse(X,Y,2.3*u,3.2*u,0,0,7):x.arc(X,Y,2.6*u,0,7);x.fillStyle=d.c?'#1677ff':d.sure?'#12a05f':'#ffc629';x.fill();x.lineWidth=.9*u;x.strokeStyle='#fff';x.stroke()}}
-function refresh(quiet){paint();$('nest').textContent=nest;$('mHen').setAttribute('aria-pressed',!mark);$('mEgg').setAttribute('aria-pressed',!!mark);$('bUndo').disabled=!undo.length;
+function refresh(quiet){paint();show('kSame',same.length>0);$('nest').textContent=nest;$('mHen').setAttribute('aria-pressed',!mark);$('mEgg').setAttribute('aria-pressed',!!mark);$('bUndo').disabled=!undo.length;
   const h=hens(),t=Store.total(),y=dots.filter(d=>!d.c&&!d.sure).length;$('overN').textContent=`${h} of ${t} hens`;$('overT').textContent=pl(N(1),'egg');if(quiet)return;
   $('say').textContent=(h===t?(y?'Same as your total.':'All here.'):h<t?`${t-h} not seen. Tap any hen without a dot, or count again.`:`${h-t} more than your total. Tap a wrong dot to remove it.`)+(y?` Check the ${y===1?'yellow dot':y+' yellow dots'}.`:'')}
 const step=()=>undo.push({dots:[...dots],nest});

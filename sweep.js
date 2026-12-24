@@ -28,18 +28,41 @@ function choose(P,gap=.5){const s=[...P].sort((a,b)=>a.x-b.x),n=s.length;if(!n)r
   for(let i=0;i<n;i++){B[i]=s[i].x-lo<=.12?0:Infinity;F[i]=-1;for(let j=0;j<i;j++){const g=s[i].x-s[j].x,c=B[j]+(g>gap?40*(g-gap):0);if(c<B[i]){B[i]=c;F[i]=j}}B[i]+=cost(s[i])}
   let e=-1;for(let i=0;i<n;i++)if(hi-s[i].x<=.12&&(e<0||B[i]<B[e]))e=i;const o=[];for(;e>=0;e=F[e])o.unshift(s[e]);return o}
 // D[i]: detections in view i, 0..1 inside that view. Returns dots in sweep positions and the seams.
-function join(K,D){K=K.map(k=>({...k}));const n=K.length,mid=d=>[d.x,d.y];
+function join(K,D,T=[]){K=K.map(k=>({...k}));const n=K.length,mid=d=>[d.x,d.y];
   for(let i=1;i<n;i++){const a=D[i-1].filter(d=>!d.c),b=D[i].filter(d=>!d.c);if(a.length<3||b.length<3)continue;let best=[0,0,0,0];const ox=K[i].x-K[i-1].x,oy=K[i].y-K[i-1].y;
     for(const u of a)for(const w of b){const ex=u.x-w.x-ox,ey=u.y-w.y-oy;if(Math.abs(ex)>.12||Math.abs(ey)>.08)continue;let m=0,r=0;for(const q of b){let z=1;for(const p of a)z=Math.min(z,Math.max(Math.abs(p.x-q.x-ox-ex),Math.abs(p.y-q.y-oy-ey)));if(z<.02){m++;r+=z}}if(m>best[0]||m===best[0]&&r<best[3])best=[m,ex,ey,r]}
     if(best[0]>=3)for(let j=i;j<n;j++){K[j].x+=best[1];K[j].y+=best[2]}}
   const cut=[];for(let i=0;i<=n;i++)cut.push(i===0?-Infinity:i===n?Infinity:(K[i-1].x+K[i].x)/2+.5);
-  // A hen on a seam can fall just outside both strips, so look a little past each seam, then drop the doubles.
-  const M=.07,all=[],keep=[];D.forEach((l,i)=>l.forEach(d=>{const x=K[i].x+d.x,o=Math.max(cut[i]-x,x-cut[i+1],0);if(o<M)all.push({...d,x,y:K[i].y+d.y,v:i,o})}));all.sort((a,b)=>(a.o>0)-(b.o>0)||b.p-a.p);
-  for(const a of all)if(!keep.some(b=>{if(a.v===b.v||a.c!==b.c)return false;const w=Math.min(a.x+a.w/2,b.x+b.w/2)-Math.max(a.x-a.w/2,b.x-b.w/2),h=Math.min(a.y+a.h/2,b.y+b.h/2)-Math.max(a.y-a.h/2,b.y-b.h/2);return w>0&&h>0&&w*h/Math.min(a.w*a.h,b.w*b.h)>(a.o||b.o?.35:.5)}))keep.push(a);return{K,cut,dots:keep}}
+  // The same hen in several views is one group (T: pairs found by following). Each view counts the hens in its own strip.
+  const all=[],up=[],top=i=>up[i]===i?i:up[i]=top(up[i]),at=D.map(()=>[]);D.forEach((l,i)=>l.forEach((d,j)=>{const x=K[i].x+d.x;at[i][j]=all.length;up.push(all.length);all.push({...d,lone:T[i]?.a?.has(j)||T[i-1]?.b?.has(j),x,y:K[i].y+d.y,v:i,o:Math.max(cut[i]-x,x-cut[i+1],0)})}));
+  T.forEach((l,i)=>l?.forEach(([a,b])=>{up[top(at[i][a])]=top(at[i+1][b])}));const g={};all.forEach((d,i)=>(g[top(i)]||=[]).push(d));
+  // A hen that no strip owns walked over a seam, or was hidden when its strip was looked at. Near a seam, or clearly seen, it still counts.
+  const M=.07,sure=join.SURE,one=Object.values(g).map(l=>{l.sort((a,b)=>(a.o>0)-(b.o>0)||b.p-a.p);const a=l[0],p=Math.max(...l.map(d=>d.p));return{...a,in:new Set(l.map(d=>d.v)),sure:l.some(d=>d.sure),r:l.length===1&&a.lone&&p<join.LONE?3:a.o<=0?0:Math.min(...l.map(d=>d.o))<M?1:p>=sure?2:3,again:l.slice(1).filter(d=>d.o<=0&&d.v!==a.v)}}).filter(a=>a.r<3).sort((a,b)=>a.r-b.r||b.p-a.p),keep=[];
+  for(const a of one)if(!keep.some(b=>{if(a.v===b.v||a.c!==b.c||[...a.in].some(v=>b.in.has(v)))return false;const w=Math.min(a.x+a.w/2,b.x+b.w/2)-Math.max(a.x-a.w/2,b.x-b.w/2),h=Math.min(a.y+a.h/2,b.y+b.h/2)-Math.max(a.y-a.h/2,b.y-b.h/2);return w>0&&h>0&&w*h/Math.min(a.w*a.h,b.w*b.h)>(a.r||b.r?.35:.5)}))keep.push(a);return{K,cut,dots:keep}}
+join.SURE=.35;join.LONE=.25; // clear enough to count outside its strip; fainter than this and not found again in the next view: not a hen
+// ---- following a hen from one view to the next through small grey pictures
+const Q=16;
+function patch(g,w,h,cx,cy,bw,bh,out){let k=0;for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const x=Math.round(cx+((i+.5)/Q-.5)*bw),y=Math.round(cy+((j+.5)/Q-.5)*bh);out[k++]=x<0||y<0||x>=w||y>=h?NaN:g[y*w+x]}return out}
+// how alike two patches are: 1 is the same
+function alike(a,b){let n=0,A=0,B=0,aa=0,bb=0,ab=0;for(let i=0;i<a.length;i++){const x=a[i],y=b[i];if(x!==x||y!==y)continue;n++;A+=x;B+=y;aa+=x*x;bb+=y*y;ab+=x*y}if(n<a.length*.45)return-1;const u=aa-A*A/n,v=bb-B*B/n;return u<n*4||v<n*4?-1:(ab-A*B/n)/Math.sqrt(u*v)-Math.min(.5,Math.abs(A-B)/n/120)}
+// F: {w,h,g:[grey pictures],P:[camera path]}; d: a hen in picture a. Returns where it is in picture b.
+function follow(F,a,b,d){const{w,h,g,P}=F,s=a<b?1:-1,bw=Math.max(8,d.w*w*.8),bh=Math.max(8,d.h*h*.8),R=Math.max(6,Math.round(.035*w)),q=new Float32Array(Q*Q);let x=d.x*w,y=d.y*h,vx=0,vy=0;const T=patch(g[a],w,h,x,y,bw,bh,new Float32Array(Q*Q));
+  for(let f=a;f!==b;f+=s){const G=g[f+s],nx=x-(P[f+s].x-P[f].x)*w+vx,ny=y-(P[f+s].y-P[f].y)*h+vy;let best=-9,X=nx,Y=ny;const at=(u,v)=>{const c=alike(T,patch(G,w,h,u,v,bw,bh,q))-.0025*Math.hypot(u-nx,v-ny);if(c>best){best=c;X=u;Y=v}};
+    for(let j=-R;j<=R;j+=2)for(let i=-R;i<=R;i+=2)at(nx+i,ny+j);const cx=X,cy=Y;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(i||j)at(cx+i,cy+j);
+    vx=.5*(X-nx+vx);vy=.5*(Y-ny+vy);x=X;y=Y;if(x<-bw/2||y<-bh/2||x>w+bw/2||y>h+bh/2)break;const t=patch(G,w,h,x,y,bw,bh,q);for(let i=0;i<t.length;i++)if(t[i]===t[i])T[i]=T[i]===T[i]?.4*T[i]+.6*t[i]:t[i]}
+  return{x:x/w,y:y/h}}
+// which hen in view A is which hen in view B. a, b: their picture numbers
+function link(F,a,b,A,B){const N=(d,x,y,e)=>Math.max(Math.abs(e.x-x)/Math.max(.03,(e.w+d.w)/2),Math.abs(e.y-y)/Math.max(.02,(e.h+d.h)/2)),X=F.P[b].x-F.P[a].x,Y=F.P[b].y-F.P[a].y,f=A.map(d=>d.c?null:follow(F,a,b,d)),r=B.map(d=>d.c?null:follow(F,b,a,d)),L=[],inA=new Set(),inB=new Set(),out=[];
+  const grey=(k,d)=>{const t=patch(F.g[k],F.w,F.h,d.x*F.w,d.y*F.h,d.w*F.w*.6,d.h*F.h*.6,new Float32Array(Q*Q));let s=0,n=0;for(const v of t)if(v===v){s+=v;n++}return s/n};
+  A.forEach((d,i)=>B.forEach((e,j)=>{if(d.c!==e.c)return;const z=Math.max(d.w*d.h,e.w*e.h)/Math.min(d.w*d.h,e.w*e.h);if(z>4)return;const geo=N(d,d.x-X,d.y-Y,e);let c=geo;if(!d.c){c=Math.min(geo,(N(d,f[i].x,f[i].y,e)+N(e,r[j].x,r[j].y,d))/2,.1+Math.min(N(d,f[i].x,f[i].y,e),N(e,r[j].x,r[j].y,d)))}if(c<link.FAR)L.push([c+.1*Math.log(z),i,j,z])}));
+  for(const[c,i,j,z]of L.sort((p,q)=>p[0]-q[0])){if(inA.has(i)||inB.has(j)||c>link.NEAR&&(z>2||Math.abs(grey(a,A[i])-grey(b,B[j]))>30))continue;inA.add(i);inB.add(j);out.push([i,j])}
+  // hens that the other view should show too, but does not
+  const seen=q=>q&&q.x>.06&&q.x<.94&&q.y>.04&&q.y<.96;out.a=new Set([...A.keys()].filter(i=>!inA.has(i)&&seen(f[i])));out.b=new Set([...B.keys()].filter(j=>!inB.has(j)&&seen(r[j])));return out}
+link.NEAR=.45;link.FAR=.9;
 // The part of the recording that goes from one end to the other, once. Small swings back are fine.
 // Going all the way back over the same hens would count them twice, so that part is left out.
 function pass(P){let best=[0,0,-1];for(const s of[1,-1]){let i=0;for(let j=0;j<P.length;j++){if(!P[j].ok||s*P[j].x<=s*P[i].x)i=j;const r=s*(P[j].x-P[i].x);if(r>best[2]+.02)best=[i,j,r]}}return P.slice(best[0],best[1]+1)}
 // how sharp a picture is; px is RGBA
 function sharp(px,w,h){let s=0,m=0;const g=new Float32Array(w*h);for(let i=0;i<w*h;i++)m+=g[i]=.3*px[4*i]+.59*px[4*i+1]+.11*px[4*i+2];for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];s+=l*l}return s/(m*m/(w*h)+1)}
-const api={N,prep,shift,Path,choose,join,pass,sharp};if(typeof module==='object')module.exports=api;else self.Sweep=api;
+const api={N,prep,shift,Path,choose,join,link,follow,pass,sharp};if(typeof module==='object')module.exports=api;else self.Sweep=api;
 }
