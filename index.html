@@ -17,6 +17,7 @@
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></symbol>
 <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
 <symbol id="hen" viewBox="0 0 100 100"><path d="M41 82v13M55 82v13" stroke="#d98a1f" stroke-width="3.5" fill="none"/><path d="M17 27c1-9 12-14 19-9 7 4 8 12 12 18 7 8 19 7 27 1 7-6 12-14 21-16-2 6 0 9 4 11-5 3-4 7-2 10-5 2-6 5-7 9-4 17-22 26-38 25-20-1-36-13-36-30 0-7-1-12 0-19z" fill="currentColor"/><path d="M44 50c10-6 26-5 35 1-4 13-24 17-35 8-3-3-3-6 0-9z" fill="#000" opacity=".13"/><path d="M20 18c-5-6-1-11 4-8 0-7 7-8 8-2 5-4 10 0 7 6 4 0 3 5 0 6-6-4-13-6-19-2z" fill="#cf2e22"/><path d="m17 27-9 5 10 3z" fill="#e8a02c"/><path d="M18 36c-4 5-2 10 2 10 4-1 4-7-2-10z" fill="#cf2e22"/><circle cx="26" cy="26" r="2.2" fill="#1a1a1a"/></symbol>
 </defs></svg>
@@ -28,15 +29,15 @@
    <rect width="360" height="200" class="wall"/><path d="M0 0h360L330 22H30zM30 22v118M330 22v118M130 22v118M230 22v118" class="beam"/><path d="M0 200v-30l30-30h300l30 30v30z" class="ground"/><path d="M196 74h120M210 74l-14 66M302 74l14 66" class="perch"/>
    <g id="flock"></g>
    <g class="phone"><rect x="-58" y="34" width="116" height="140" rx="12" class="glass"/><rect x="-58" y="34" width="116" height="140" rx="12" class="rim"/></g></svg>
-  <ol><li>Stand where you can see the hens.</li><li>Move the phone slowly from one side to the other, once.</li><li>Check the dots, then save.</li></ol></div>
+  <ol><li>Stand where you can see the hens. Hold the phone upright or sideways.</li><li>Move the phone slowly from one side to the other, once.</li><li>Check the dots, then save.</li></ol></div>
  <div id="stage"><div id="pan"><video id="cam" playsinline muted hidden></video><canvas id="shot" hidden></canvas></div>
   <button id="bClose" class="round" aria-label="Close without saving"><svg><use href="#i-x"/></svg></button>
  <span id="hint" hidden>Slide to see more<svg><use href="#i-right"/></svg></span>
   <div id="zoom"><button id="zOut" class="round" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button><button id="zIn" class="round" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button></div></div>
  <div id="panel">
   <div id="over" hidden><b id="overN"></b><span id="overT"></span></div>
-  <div id="dock"><p id="say" role="status"></p><div id="bar" hidden><i></i></div><button id="bStop" hidden>Stop</button></div>
-  <div id="ready"><button class="go big" id="bCount"><svg><use href="#i-count"/></svg>Start counting</button><label class="btn quiet" for="file"><svg><use href="#i-film"/></svg>Use a saved video or photo</label><input type="file" id="file" accept="video/*,image/*"></div>
+  <div id="dock"><p id="say" role="status"></p><div id="bar" hidden><i></i></div><button id="bStop" hidden>Stop</button><button id="bLens" hidden aria-label="Change how wide the camera sees"></button></div>
+  <div id="ready"><button class="go big" id="bCount"><svg><use href="#i-count"/></svg>Start counting</button><div class="two"><button id="bPic"><svg><use href="#i-cam"/></svg>Take a picture</button><label class="btn" for="file"><svg><use href="#i-film"/></svg>Saved video or photo</label></div><input type="file" id="file" accept="video/*,image/*"></div>
   <div id="result" hidden>
    <p id="key"><span><i class="d sure"></i>Hen</span><span><i class="d ask"></i>Not sure</span><span><i class="d egg"></i>Egg</span></p>
    <div class="card">

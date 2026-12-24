@@ -20,10 +20,10 @@ const look=async(c,long)=>{const bmp=await createImageBitmap(c);return new Promi
 
 // ---- screen states: idle, rec, think, result
 const bar=v=>{show('bar',v!==undefined);if(v!==undefined)$('bar').firstChild.style.width=Math.round(v*100)+'%'};
-function set(s){state=s;document.body.dataset.s=s;$('bStop').textContent=s==='rec'?'Done':'Cancel';show('idle',s==='idle');show('cam',s==='rec');show('shot',s==='think'||s==='result');show('ready',s==='idle');show('bStop',s==='rec'||s==='think');show('result',s==='result');show('over',s==='rec'||s==='result');if(s!=='idle'||model!=='wait')bar();if(s==='result'){zoom=1;slid=false;$('pan').scrollLeft=0;scrollTo(0,0)}}
+function set(s){state=s;document.body.dataset.s=s;$('bStop').textContent=s==='rec'?'Done':'Cancel';show('idle',s==='idle');show('cam',s==='rec');show('shot',s==='think'||s==='result');show('ready',s==='idle');show('bStop',s==='rec'||s==='think');show('bLens',false);show('result',s==='result');show('over',s==='rec'||s==='result');if(s!=='idle'||model!=='wait')bar();if(s==='result'){zoom=1;slid=false;$('pan').scrollLeft=0;scrollTo(0,0)}}
 // how large the picture is shown; a wide picture fills the height and slides sideways
 let zoom=1,slid=false;$('pan').addEventListener('scroll',()=>{if($('pan').scrollLeft>8){slid=true;show('hint',false)}},{passive:true});
-function fit(){if(state!=='result'||!frame)return;const side=matchMedia('(orientation:landscape) and (max-height:500px)').matches,W=$('pan').clientWidth,H=side?innerHeight:Math.min(innerHeight*.52,560),w=frame.width,h=frame.height,k=(w>h*1.1?Math.max(W/w,Math.min(H,w>h*1.6&&!side?H*.8:H)/h):Math.min(W/w,H/h))*zoom;$('pan').style.maxHeight=H+'px';$('pan').style.height=side?H+'px':'';$('shot').style.width=w*k+'px';$('shot').style.height=h*k+'px';if(!slid)show('hint',w*k>W+20);$('zOut').disabled=zoom<=1;$('zIn').disabled=zoom>=4}
+function fit(){if(state!=='result'||!frame)return;const side=matchMedia('(orientation:landscape) and (max-height:500px)').matches,W=$('pan').clientWidth,H=side?innerHeight:Math.min(innerHeight*.52,560),w=frame.width,h=frame.height,k=(w>h*1.1?Math.max(W/w,Math.min(H,w>h*1.6&&!side?H*.8:H)/h):h>w*2.1?W*.8/w:Math.min(W/w,H/h))*zoom;$('pan').style.maxHeight=H+'px';$('pan').style.height=side?H+'px':'';$('shot').style.width=w*k+'px';$('shot').style.height=h*k+'px';if(!slid)show('hint',w*k>W+20);$('zOut').disabled=zoom<=1;$('zIn').disabled=zoom>=4}
 function setZoom(z){const p=$('pan'),x=(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=(p.scrollTop+p.clientHeight/2)/p.scrollHeight;zoom=Math.max(1,Math.min(4,z));paint();p.scrollLeft=x*p.scrollWidth-p.clientWidth/2;p.scrollTop=y*p.scrollHeight-p.clientHeight/2}
 function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null}
 function reset(m='',ok){holding=false;job++;off();dots=[];undo=[];nest=0;mark=0;frame=null;set('idle');$('say').textContent=m;$('say').className=ok?'ok':'';for(const c of[$('pan'),$('shot')])c.removeAttribute('style')}
@@ -34,12 +34,26 @@ function follower(){const p=new Sweep.Path(),a=document.createElement('canvas'),
   return{path:p,add(v,w,h){if(!b.width||b.dataset.s!==w+'x'+h){const k=480/Math.max(w,h);b.width=Math.round(w*k);b.height=Math.round(h*k);b.dataset.s=w+'x'+h}bx.drawImage(v,0,0,b.width,b.height);ax.drawImage(b,0,0,Sweep.N,Sweep.N);
     return{...p.add(ax.getImageData(0,0,Sweep.N,Sweep.N).data),sharp:Sweep.sharp(bx.getImageData(0,0,b.width,b.height).data,b.width,b.height)}}}}
 
-let done=false;
-async function record(){const me=++job;done=false;$('say').textContent='';
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(me!==job)return st.getTracks().forEach(t=>t.stop());stream=st}
+// Opens the camera as wide as it can go. The 4:3 picture is the whole sensor; the usual 16:9 one is cut from it and shows less.
+// Phones with an extra wide lens (0.5x) start on it, and a button switches back.
+let far=true;try{far=localStorage.getItem('lens')!=='1'}catch{}
+async function camera(){const size={width:{ideal:1920},height:{ideal:1440}},ask=x=>navigator.mediaDevices.getUserMedia({audio:false,video:{...x,...size}}),back={facingMode:{ideal:'environment'},.../Android/.test(navigator.userAgent)?{zoom:true}:{}};let st=await ask(back),lens=false;
+  try{const t=st.getVideoTracks()[0],z=t.getCapabilities?.().zoom;
+    if(z&&z.min<.95){lens=true;await t.applyConstraints({advanced:[{zoom:far?z.min:1}]})}
+    else{const d=(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='videoinput'&&/ultra.?wide/i.test(d.label)&&!/front/i.test(d.label));if(d){lens=true;if(far&&t.getSettings().deviceId!==d.deviceId){t.stop();try{st=await ask({deviceId:{exact:d.deviceId}})}catch{st=await ask(back)}}}}}catch(e){console.warn(e)}
+  return{st,lens}}
+
+// kind: 'sweep' follows a moving phone, 'pic' takes one picture
+let done=false,kind='sweep';
+async function record(k=kind){kind=k;const me=++job;done=false;$('say').textContent='';let lens;
+  try{const c=await camera();if(me!==job)return c.st.getTracks().forEach(t=>t.stop());stream=c.st;lens=c.lens}
   catch(e){return reset(e?.name==='NotAllowedError'?'The camera is blocked. Allow it in your browser settings, or use a saved video.':'No camera found here. Use a saved video or photo.')}
-  const v=$('cam');v.srcObject=stream;set('rec');await v.play().catch(()=>{});for(let i=0;i<50&&!v.videoWidth;i++)await sleep(100);if(me!==job)return;if(!v.videoWidth)return reset('The camera did not start. Try again.');
+  const v=$('cam');v.srcObject=stream;set('rec');show('bLens',lens);$('bLens').textContent=far?'0.5×':'1×';if(kind==='pic'){$('bStop').textContent='Take';$('overN').textContent='Fit in all the hens';$('overT').textContent='Step back to see more, then press Take'}await v.play().catch(()=>{});for(let i=0;i<50&&!v.videoWidth;i++)await sleep(100);if(me!==job)return;if(!v.videoWidth)return reset('The camera did not start. Try again.');
   let f=follower(),P=[],best=new Map(),t0=performance.now(),size='',fast=0;
+  if(kind==='pic'){while(!done){await sleep(50);if(me!==job)return}
+    // a few pictures in one second: the hens move, so the count uses the best of them
+    $('overN').textContent='Hold still';$('overT').textContent='Taking the picture';for(let i=0;i<6;i++){P.push({...f.add(v,v.videoWidth,v.videoHeight),t:i,pic:draw(v,v.videoWidth,v.videoHeight,0,0,v.videoWidth,v.videoHeight,1600)});await sleep(150);if(me!==job)return}
+    off();return think({P,still:true,lost:0,get:async p=>p.pic},me)}
   while(!done){const t=performance.now()-t0;if(t>CFG.seconds*1000)break;const w=v.videoWidth,h=v.videoHeight;
     if(size&&size!==w+'x'+h){f=follower();P=[];best=new Map();t0=performance.now();size=w+'x'+h;continue}size=w+'x'+h; // the phone was turned: start again by itself
     const q=f.add(v,w,h),l=P.at(-1),sp=l?Math.hypot(q.x-l.x,q.y-l.y)/Math.max(.05,(t-l.t)/1000):0;q.t=t;P.push(q);
@@ -52,7 +66,8 @@ async function record(){const me=++job;done=false;$('say').textContent='';
 async function open(f){reset();const me=job,u=URL.createObjectURL(f),photo=f.type?f.type.startsWith('image/'):/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);let v;$('shot').width=$('shot').height=1;set('think');bar(.02);$('say').textContent=photo?'Opening the photo':'Opening the video';try{
   if(photo){const i=new Image();i.src=u;await i.decode();const w=i.naturalWidth,h=i.naturalHeight,P=[];
     // a panorama is one very wide picture: check it piece by piece
-    if(w/h>2.1){const pw=h*1.5,n=Math.ceil((w-pw)/(pw*.55))+1;for(let k=0;k<n;k++){const x=k*(w-pw)/(n-1);P.push({x:x/pw,y:0,sharp:1,ok:true,pic:draw(i,w,h,x,0,pw,h)})}}else P.push({x:0,y:0,sharp:1,ok:true,pic:draw(i,w,h,0,0,w,h,1600)});
+    if(w/h>2.1){const pw=h*1.5,n=Math.ceil((w-pw)/(pw*.55))+1;for(let k=0;k<n;k++){const x=k*(w-pw)/(n-1);P.push({x:x/pw,y:0,sharp:1,ok:true,pic:draw(i,w,h,x,0,pw,h)})}}else if(h/w>2.1){const ph=w*1.5,n=Math.ceil((h-ph)/(ph*.55))+1;for(let k=0;k<n;k++){const y=k*(h-ph)/(n-1);P.push({x:0,y:y/ph,sharp:1,ok:true,pic:draw(i,w,h,0,y,w,ph)})}}
+    else P.push({x:0,y:0,sharp:1,ok:true,pic:draw(i,w,h,0,0,w,h,1600)});
     if(me===job)await think({P,all:true,lost:0,get:async p=>p.pic},me)}
   else{const till=(ok,ms)=>new Promise(r=>{const t0=performance.now(),c=()=>{if(ok()||v.error||performance.now()-t0>ms){clearInterval(i);r(!v.error&&ok())}},i=setInterval(c,15);c()});
     // iPhones only decode a video that is on the page and has been started once
@@ -80,37 +95,39 @@ self.combine=function(R){const hens=R.map(r=>r.filter(d=>d.c===0)),ord=hens.map(
   return{best,dots:[...hens[best],...C.filter(c=>moving?c.s.has(best):c.s.size>=Math.ceil(R.length/3))].map(d=>({c:d.c,x:d.x,y:d.y,sure:d.sure}))}};
 
 // one wide picture from the views; each view fills the strip that it was counted in
-function wide(K,cut,V){const w=V[0].width,h=V[0].height,k=Math.min(1,900/h),W=w*k,H=h*k,x0=K[0].x,y0=Math.min(...K.map(p=>p.y)),y1=Math.max(...K.map(p=>p.y)),c=document.createElement('canvas');c.width=Math.round((K.at(-1).x-x0+1)*W);c.height=Math.round((y1-y0+1)*H);const x=c.getContext('2d');x.fillStyle='#2a1508';x.fillRect(0,0,c.width,c.height);
-  K.forEach((p,i)=>{const l=Math.max(0,cut[i]-p.x),r=Math.min(1,cut[i+1]-p.x);if(r>l)x.drawImage(V[i],l*w,0,(r-l)*w,h,(p.x+l-x0)*W,(p.y-y0)*H,(r-l)*W+1,H)});
-  return{c,at:d=>({c:d.c,sure:d.sure,x:(d.x-x0)*W/c.width,y:(d.y-y0)*H/c.height})}}
+// tall: the phone moved up or down, so x runs down the picture and y runs across
+function wide(K,cut,V,tall){const w=V[0].width,h=V[0].height,k=Math.min(1,900/(tall?w:h)),W=w*k,H=h*k,x0=K[0].x,y0=Math.min(...K.map(p=>p.y)),y1=Math.max(...K.map(p=>p.y)),c=document.createElement('canvas');c.width=Math.round(((tall?y1-y0:K.at(-1).x-x0)+1)*W);c.height=Math.round(((tall?K.at(-1).x-x0:y1-y0)+1)*H);const x=c.getContext('2d');x.fillStyle='#2a1508';x.fillRect(0,0,c.width,c.height);
+  K.forEach((p,i)=>{const l=Math.max(0,cut[i]-p.x),r=Math.min(1,cut[i+1]-p.x);if(r>l)tall?x.drawImage(V[i],0,l*h,w,(r-l)*h,(p.y-y0)*W,(p.x+l-x0)*H,W,(r-l)*H+1):x.drawImage(V[i],l*w,0,(r-l)*w,h,(p.x+l-x0)*W,(p.y-y0)*H,(r-l)*W+1,H)});
+  return{c,at:d=>({c:d.c,sure:d.sure,x:(tall?d.y-y0:d.x-x0)*W/c.width,y:(tall?d.x-x0:d.y-y0)*H/c.height})}}
 
 async function think(src,me){let slow=src.lost>0;dots=[];undo=[];const first=await src.get(src.P.find(p=>p.pic)||src.P[0]);if(me!==job)return;frame=first;set('think');bar(.03);paint();$('say').textContent=model==='wait'?'Getting the counter ready…':'Counting…';holding=true;await loaded();holding=false;if(me!==job)return;
   if(model==='fail'){set('result');$('say').textContent='The counter could not load. Tap each hen to mark it.';return refresh(true)}
   try{let P=src.P,q=0;const have=()=>P.filter(p=>p.pic||!src.P.some(o=>o.pic));
     if(P.length){const h=have(),n=h.length,pk=(a,b)=>h.slice(Math.floor(n*a),Math.max(Math.floor(n*a)+1,Math.floor(n*b))).reduce((x,y)=>y.sharp>x.sharp?y:x),T=[...new Set(n>5?[pk(.2,.5),pk(.5,.8)]:[h[n>>1]])],V=[];for(const t of T)V.push(await src.get(t));q=await upright(V);if(me!==job)return}
     if(q===1)P=P.map(p=>({...p,x:-p.y,y:p.x}));if(q===3)P=P.map(p=>({...p,x:p.y,y:-p.x}));
+    const swap=l=>l.map(p=>({...p,x:p.y,y:p.x,w:p.h,h:p.w})),span=k=>{const l=P.filter(p=>p.ok).map(p=>p[k]);return Math.max(...l)-Math.min(...l)},tall=!src.still&&span('y')>.2&&span('y')>span('x');if(tall)P=swap(P);
     let K;if(src.all)K=P;else{const A=Sweep.pass(P),X=A.map(p=>p.x),r=Math.max(...X)-Math.min(...X),keep=l=>l.filter(p=>p.pic||!src.P.some(o=>o.pic));
-      if(r<.2){const h=keep(P),n=h.length;K=n<3?h:[0,1,2].map(i=>h.slice(Math.floor(i*n/3),Math.floor((i+1)*n/3)).reduce((x,y)=>y.sharp>x.sharp?y:x));K.still=true}else K=Sweep.choose(keep(A));self.sweepInfo={range:r,from:A[0].t,to:A.at(-1).t,turn:q,views:K.length}}
+      if(src.still||r<.2){const h=keep(P),n=h.length;K=n<3?h:[0,1,2].map(i=>h.slice(Math.floor(i*n/3),Math.floor((i+1)*n/3)).reduce((x,y)=>y.sharp>x.sharp?y:x));K.still=true}else K=Sweep.choose(keep(A));self.sweepInfo={range:r,from:A[0].t,to:A.at(-1).t,turn:q,tall,views:K.length}}
     const V=[],D=[];let i=0;for(const p of K){$('say').textContent=K.length>1?`Counting: part ${++i} of ${K.length}`:'Counting…';bar(K.length>1?(i-.5)/K.length:.5);const c=turn(await src.get(p),q);if(me!==job)return;frame=c;paint();const d=await look(c);if(me!==job)return;V.push(c);D.push(d)}
     if(K.still){const c=combine(D);frame=V[c.best];dots=c.dots;slow=false}else if(K.length===1){frame=V[0];dots=D[0].map(d=>({c:d.c,x:d.x,y:d.y,sure:d.sure}))}
-    else{const j=Sweep.join(K,D),m=wide(j.K,j.cut,V);frame=m.c;dots=j.dots.map(m.at)}
+    else{const j=Sweep.join(K,tall?D.map(swap):D),m=wide(j.K,j.cut,V,tall);frame=m.c;dots=j.dots.map(m.at)}
     set('result');refresh();if(slow)$('say').textContent='The phone moved too fast in one place, so some hens may be missing. Count again more slowly.'}
   catch(e){console.warn(e);if(me!==job)return;set('result');$('say').textContent='Counting did not work on this phone. Tap each hen to mark it.';refresh(true)}}
 
 const N=c=>dots.filter(d=>d.c===c).length,hens=()=>N(0)+nest;
 function paint(){if(!frame||state==='idle')return;fit();const c=$('shot'),x=c.getContext('2d');if(c.width!==frame.width||c.height!==frame.height){c.width=frame.width;c.height=frame.height}x.drawImage(frame,0,0);const u=c.width/Math.max(1,c.getBoundingClientRect().width||390);
-  for(const d of dots){x.beginPath();const X=d.x*c.width,Y=d.y*c.height;d.c?x.ellipse(X,Y,6*u,8*u,0,0,7):x.arc(X,Y,7*u,0,7);x.fillStyle=d.c?'#1677ff':d.sure?'#12a05f':'#ffc629';x.fill();x.lineWidth=2*u;x.strokeStyle='#fff';x.stroke()}}
+  for(const d of dots){x.beginPath();const X=d.x*c.width,Y=d.y*c.height;d.c?x.ellipse(X,Y,2.3*u,3.2*u,0,0,7):x.arc(X,Y,2.6*u,0,7);x.fillStyle=d.c?'#1677ff':d.sure?'#12a05f':'#ffc629';x.fill();x.lineWidth=.9*u;x.strokeStyle='#fff';x.stroke()}}
 function refresh(quiet){paint();$('nest').textContent=nest;$('mHen').setAttribute('aria-pressed',!mark);$('mEgg').setAttribute('aria-pressed',!!mark);$('bUndo').disabled=!undo.length;
   const h=hens(),t=Store.total(),y=dots.filter(d=>!d.c&&!d.sure).length;$('overN').textContent=`${h} of ${t} hens`;$('overT').textContent=pl(N(1),'egg');if(quiet)return;
   $('say').textContent=(h===t?(y?'Same as your total.':'All here.'):h<t?`${t-h} not seen. Tap any hen without a dot, or count again.`:`${h-t} more than your total. Tap a wrong dot to remove it.`)+(y?` Check the ${y===1?'yellow dot':y+' yellow dots'}.`:'')}
 const step=()=>undo.push({dots:[...dots],nest});
-$('shot').onclick=e=>{if(state!=='result')return;const r=$('shot').getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let b=-1,m=16;dots.forEach((d,i)=>{const q=Math.hypot(d.x*r.width-X,d.y*r.height-Y);if(d.c===mark&&q<m){m=q;b=i}});step();b>=0?dots.splice(b,1):dots.push({c:mark,x:X/r.width,y:Y/r.height,sure:true});refresh()};
+$('shot').onclick=e=>{if(state!=='result')return;const r=$('shot').getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top;let b=-1,m=11;dots.forEach((d,i)=>{const q=Math.hypot(d.x*r.width-X,d.y*r.height-Y);if(d.c===mark&&q<m){m=q;b=i}});step();b>=0?dots.splice(b,1):dots.push({c:mark,x:X/r.width,y:Y/r.height,sure:true});refresh()};
 $('bUndo').onclick=()=>{const u=undo.pop();if(u){dots=u.dots;nest=u.nest;refresh()}};
 $('mHen').onclick=()=>{mark=0;refresh()};$('mEgg').onclick=()=>{mark=1;refresh()};
 $('zIn').onclick=()=>setZoom(zoom*1.5);$('zOut').onclick=()=>setZoom(zoom/1.5);
 $('bClose').onclick=async()=>{if(state==='rec')return reset('Stopped. Nothing was saved.');if(await ask({t:'Close this count?',p:'It has not been saved.',b:[[1,'Close without saving',1],[null,'Go back']]}))reset()};
 $('nPlus').onclick=()=>{step();nest++;refresh()};$('nMinus').onclick=()=>{if(nest){step();nest--;refresh()}};
-$('bCount').onclick=record;$('bStop').onclick=()=>state==='rec'?done=true:reset('Stopped. Nothing was saved.');$('bAgain').onclick=()=>{reset();record()};
+$('bCount').onclick=()=>record('sweep');$('bPic').onclick=()=>record('pic');$('bLens').onclick=()=>{far=!far;try{localStorage.setItem('lens',far?'0':'1')}catch{}off();record()};$('bStop').onclick=()=>state==='rec'?done=true:reset('Stopped. Nothing was saved.');$('bAgain').onclick=()=>{reset();record()};
 // The box is cleared only when the file is finished with, because clearing it early can drop the file in some browsers.
 $('file').onchange=()=>{const f=$('file').files[0];if(f)open(f).finally(()=>{$('file').value=''})};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer?.files[0];if(f&&state==='idle'&&view==='count')open(f)});
@@ -150,7 +167,7 @@ $('rest').onchange=async()=>{const f=$('rest').files[0];$('rest').value='';if(!f
 function route(){const v=['count','today','history'].find(v=>'#'+v===location.hash)||'count';if(v!=='count'&&(state==='rec'||state==='think'))reset('Stopped. Nothing was saved.');view=v;for(const k of['count','today','history'])show('v-'+k,k===v);for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v==='today')today();if(v==='history')history();if(v==='count'&&state==='result')refresh();scrollTo(0,0)}
 addEventListener('hashchange',route);addEventListener('resize',paint);document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='rec')reset('Stopped, because the page was hidden.');else if(!document.hidden)route()});
 {const F=[[52,128,40,'#fbf6ea'],[96,146,46,'#8a4a22'],[134,122,36,'#2b2b2e'],[168,148,48,'#fbf6ea'],[206,126,38,'#a55a2a'],[226,54,28,'#2b2b2e'],[262,150,46,'#3a3230'],[274,54,28,'#a55a2a'],[312,132,42,'#fbf6ea'],[20,152,44,'#a55a2a']],ns='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e};
-for(const[x,y,z,c]of F.sort((a,b)=>a[1]-b[1])){const h=mk('use',{href:'#hen',x:x-z/2,y:y-z/2,width:z,height:z});h.style.color=c;const m=mk('circle',{cx:x,cy:y+2,r:5.5,class:'mark'});m.style.animationDelay=(-.4+x/360*4.6)+'s';$('flock').append(h,m)}}
+for(const[x,y,z,c]of F.sort((a,b)=>a[1]-b[1])){const h=mk('use',{href:'#hen',x:x-z/2,y:y-z/2,width:z,height:z});h.style.color=c;const m=mk('circle',{cx:x,cy:y+2,r:3,class:'mark'});m.style.animationDelay=(-.4+x/360*4.6)+'s';$('flock').append(h,m)}}
 set('idle');route();
 (async()=>{while(!Store.started()){const a=await ask({t:'How many hens do you have?',p:'Your best guess is fine. You can change it later in Today.',n:'',b:[[1,'Start',1]]});if(a&&!kept(Store.add('start',a.n)))break}route()})();
 }
