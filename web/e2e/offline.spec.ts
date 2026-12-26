@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { appIsSaved, bigFiles, drawnPhoto, found, makeShed, startCounting, throwAway } from './app.ts'
+import { appIsSaved, bigFiles, drawnPhoto, expect, found, makeShed, startCounting, test, throwAway } from './app.ts'
 
 const COUNTING = 60_000
 

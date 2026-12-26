@@ -34,6 +34,12 @@
   font-weight: 700;
   text-decoration: none;
 }
+.free {
+  color: var(--soft);
+}
+.free a {
+  color: inherit;
+}
 @media (min-width: 900px) and (min-height: 500px) {
   .head {
     padding: 30px 40px;

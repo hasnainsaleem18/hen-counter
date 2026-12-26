@@ -1,5 +1,5 @@
-import { expect, test, type BrowserContext } from '@playwright/test'
-import { appIsSaved, bigFiles, drawnPhoto, found, makeShed, startCounting, throwAway } from './app.ts'
+import type { BrowserContext } from '@playwright/test'
+import { appIsSaved, bigFiles, drawnPhoto, expect, found, makeShed, startCounting, test, throwAway } from './app.ts'
 
 /** The longest limit is 45 seconds. After it the processor still has to load and count. */
 const LIMIT_AND_COUNTING = 120_000

@@ -1,6 +1,23 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
-import { expect, type Page } from '@playwright/test'
+import { test as plain, expect, type Page } from '@playwright/test'
+
+export { expect }
+
+/** Every test also fails when the safety rules in vercel.json block something that the app needs. */
+export const test = plain.extend<{ nothingBlocked: void }>({
+  nothingBlocked: [
+    async ({ context }, use) => {
+      const blocked: string[] = []
+      context.on('console', (message) => {
+        if (/Content Security Policy|Permissions policy/i.test(message.text())) blocked.push(message.text())
+      })
+      await use()
+      expect(blocked).toEqual([])
+    },
+    { auto: true },
+  ],
+})
 
 /** Fills in the page for the first shed. */
 export async function makeShed(page: Page): Promise<void> {
@@ -25,6 +42,44 @@ export async function drawnPhoto(page: Page): Promise<Buffer> {
     return canvas.toDataURL('image/png')
   })
   return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
+}
+
+/** A short video that moves over the drawn shed from left to right, as a person does with the phone. */
+export async function drawnVideo(page: Page): Promise<Buffer> {
+  const url = await page.evaluate(async () => {
+    const image = new Image()
+    image.src = '/shed.svg'
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 960
+    canvas.height = 640
+    const pen = canvas.getContext('2d')!
+    const recorder = new MediaRecorder(canvas.captureStream(15), { mimeType: 'video/webm', videoBitsPerSecond: 4e6 })
+    const parts: Blob[] = []
+    recorder.ondataavailable = ({ data }) => parts.push(data)
+    const ready = new Promise((resolve) => (recorder.onstop = resolve))
+    const wide = (image.naturalWidth / image.naturalHeight) * canvas.height
+    recorder.start()
+    const steps = 45
+    for (let i = 0; i <= steps; i++) {
+      pen.drawImage(image, -((wide - canvas.width) * i) / steps, 0, wide, canvas.height)
+      await new Promise((next) => setTimeout(next, 66))
+    }
+    recorder.stop()
+    await ready
+    return new Promise<string>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result as string)
+      reader.readAsDataURL(new Blob(parts))
+    })
+  })
+  return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
+}
+
+export async function startCountingVideo(page: Page, video: Buffer): Promise<void> {
+  await page
+    .getByLabel('Saved video or photo')
+    .setInputFiles({ name: 'shed.webm', mimeType: 'video/webm', buffer: video })
 }
 
 export async function startCounting(page: Page, photo: Buffer): Promise<void> {

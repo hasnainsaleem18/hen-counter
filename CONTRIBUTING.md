@@ -24,7 +24,7 @@ Nobody pushes straight to `main` or `develop`. GitHub stops it.
 | `chore/…` | Setup and upkeep |
 | `docs/…` | Guides only |
 
-A merge into `develop` updates the test site. A merge into `main` does not put anything online by itself: a person does that.
+A merge into `develop` updates the test site. A merge into `main` puts the new version online for everybody, so only a person does it. [How to release](docs/runbooks/release.md).
 
 ## Pull request titles
 
