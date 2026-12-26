@@ -2,7 +2,15 @@
 
 This page shows the whole system, from far away to close up. The exact rules between the app and the server are in [`contract.md`](contract.md). If this page and the contract disagree, the contract is right.
 
-The drawings follow the [C4 model](https://c4model.com): first who uses the system, then its large parts, then the inside of one part. A dashed box or line is planned and does not exist yet.
+The drawings follow the [C4 model](https://c4model.com): first who uses the system, then its large parts, then the inside of one part.
+
+| In the drawings | Means |
+|---|---|
+| Dark green | A part we build |
+| Yellow | A place where something is stored |
+| Light grey | A person, a phone, or a simple part |
+| Dashed | Planned, does not exist yet |
+| Arrow | Who starts it, and what goes along |
 
 ## 1. What it has to do
 
@@ -20,7 +28,7 @@ It does not keep deaths, new or missing hens, or a total of the flock. It has no
 ## 2. From far away: who uses it
 
 ```mermaid
-flowchart LR
+flowchart TB
   person(["<b>Hen keeper</b><br/>counts and looks back"])
   system["<b>Hen Counter</b><br/>counts hens and eggs<br/>and keeps the counts"]
   mail["<b>Email service</b><br/>sends the link for<br/>a new password"]
@@ -191,7 +199,7 @@ erDiagram
 ## 7. Where it runs
 
 ```mermaid
-flowchart LR
+flowchart TB
   dev["<b>Pull request</b>"]
   checks["<b>GitHub Actions</b><br/>all checks"]
   phone(["<b>Phone</b>"])
@@ -228,7 +236,7 @@ The old site is still online from the files in the root folder. It stays until t
 | The internet stops while sending | The phone sends the same changes again. Nothing is counted twice. |
 | Two phones change the same record | The change that reaches the server last wins. |
 | The server is down | The phone tries again after 2, 4, 8 and up to 60 seconds. |
-| The online database is brought back from an older copy | The phones notice it and send what was lost. |
+| The online database is brought back from an older copy | A phone that is ahead of the server notices it and sends what was lost. There is one gap, see part 11. |
 | The sign-in ends | Everything stays on the phone, and the app asks to sign in again. |
 | The phone is lost | With an account: sign in on another phone. Without one: only a backup file helps. |
 | Somebody guesses the id of another shed | The answer is "not found", as if it did not exist. |
@@ -237,7 +245,7 @@ The old site is still online from the files in the root folder. It stays until t
 
 | Choice | Instead of | Why | What it costs |
 |---|---|---|---|
-| Count on the phone | Count on a server | Private, free, works without internet | A first download of about 49 MB, and slow phones count slowly |
+| Count on the phone | Count on a server | Private, free, works without internet | A first download of about 50 MB (60 MB with the graphics chip), and slow phones count slowly |
 | Phone saves first | Server saves first | Never waits for the internet | We need our own careful sync |
 | Our own small sync | A ready-made sync library | Two kinds of records need little, and we know every rule | We have to test it well ourselves |
 | One server program | Many small services | One person can run and understand it | All of it is updated at once |
@@ -257,6 +265,7 @@ These are estimates, not measurements.
 - **A browser can delete what a website saved,** for example when the phone is full or the site was not opened for a long time. An account is the real protection. The app offers one, but does not force it.
 - **Real phones are not tested yet.** The time limits for the graphics chip are guesses until then.
 - **The server on Vercel is a plan.** It is proven when the test site runs.
+- **Bringing back an older copy has a gap.** A phone notices it because its number is higher than the number of the shed. If a second phone saves enough first, the numbers have caught up, and the first phone notices nothing. The fix is a mark on the database that changes with every restore. It has to be there together with the backups.
 - **Backups and alarms for the online database do not exist yet.** They have to be there before the first release.
 - **The list of received changes only grows.** That is no problem for years. If it becomes one, old ids can be removed after a safe time.
 - **Asking every minute** is worth replacing when many people use two phones at once.
