@@ -1,0 +1,124 @@
+.frame {
+  position: relative;
+  height: 100%;
+  background: var(--night);
+}
+.box {
+  display: flex;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* One finger slides. Two fingers are for the zoom of the picture, not of the page. */
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.box:focus {
+  outline: none;
+}
+.box::-webkit-scrollbar {
+  display: none;
+}
+.surface {
+  flex: none;
+  position: relative;
+  height: calc(100% * var(--zoom));
+  margin: auto;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tall {
+  width: calc(100% * var(--zoom));
+  height: auto;
+}
+.picture,
+.picture canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The same very small size at every zoom. A tap is caught by the picture, which looks for the nearest dot. */
+.dot,
+.ring {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  padding: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.dot {
+  border: 0;
+  background: var(--hen);
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.dot[data-kind='unsure'] {
+  background: var(--unsure);
+}
+.dot[data-kind='egg'] {
+  background: var(--egg);
+}
+.ring {
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.4);
+}
+.dot:focus-visible,
+.chosen {
+  outline: 3px solid var(--straw);
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 1.5px #fff,
+    0 0 0 5px rgb(0 0 0 / 0.55);
+}
+.cross {
+  position: absolute;
+  width: 21px;
+  height: 21px;
+  margin: -10.5px 0 0 -10.5px;
+  border: 3px solid var(--straw);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+.fresh {
+  animation: pop 0.25s both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+  }
+}
+
+.slide {
+  position: absolute;
+  bottom: 14px;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 10px 0 16px;
+  border-radius: 20px;
+  background: var(--shade);
+  color: #fff;
+  font-size: var(--size-small);
+  font-weight: 600;
+  pointer-events: none;
+}
+.zoom {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 8px;
+}
+.zoom button {
+  width: 44px;
+  height: 44px;
+}
+.zoom button:disabled {
+  opacity: 0.55;
+}

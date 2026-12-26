@@ -1,0 +1,11 @@
+/* Reading the phone takes a blink. Only a longer wait is worth words. */
+.wait {
+  padding: calc(var(--page-top) + 24px) var(--right) 24px var(--left);
+  font-size: var(--size-lead);
+  animation: late 0.2s 1s both;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}

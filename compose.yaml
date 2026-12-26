@@ -1,0 +1,44 @@
+# Everything the server needs for work on a laptop: docker compose up
+name: hen-counter
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hen_counter
+      POSTGRES_USER: hen_counter
+      POSTGRES_PASSWORD: local-only
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./api/docker/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+    healthcheck:
+      # Over the network, because the first start also runs a private server that is not ready for others.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hen_counter"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ./api
+      target: dev
+    environment:
+      PORT: 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./api:/app
+      - api-vendor:/app/vendor
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+
+volumes:
+  db:
+  api-vendor:

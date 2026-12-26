@@ -1,0 +1,166 @@
+# Every pull request has to pass these checks. Each job runs on its own fresh computer at GitHub.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# The checks read the code. They change nothing and know no secrets.
+permissions:
+  contents: read
+
+# A newer push makes the checks of the older one useless.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # After a failure the other checks still run, so that all problems are seen at once.
+      - name: Format
+        run: npm run format
+      - name: Code rules
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: npm run types
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm run test
+
+  server:
+    name: Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start the server and an empty database
+        run: docker compose up --detach --wait --wait-timeout 420
+      - name: Format, types and tests
+        run: docker compose exec -T api composer check
+      - name: Build the server for the internet
+        run: docker build --target production api
+      - name: What the server said
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # The counting file of the site that is live now. These tests check that counting works, not how well.
+      - name: Get a counting file
+        env:
+          FILE: https://raw.githubusercontent.com/hasnainsaleem18/hen-counter/db9720606324d6d5a0342e5defa1009fdac90b57/model/shed3.onnx
+          SHA256: ca7b1c5303088ac8d0e8cb0e1e5bd4fe9f19c255d0435e9f826bbcfc099a0d4d
+        run: |
+          mkdir -p public/model
+          curl --fail --silent --show-error --location --retry 3 --output public/model/hens.onnx "$FILE"
+          echo "$SHA256  public/model/hens.onnx" | sha256sum --check
+          # The app refuses a file of another size, so it has to know the size of this one.
+          jq --arg sha256 "$SHA256" --argjson bytes "$(wc -c < public/model/hens.onnx)" \
+            '.files[0] += {sha256: $sha256, bytes: $bytes}' model.json > model.tmp
+          mv model.tmp model.json
+      - name: Tests in Chrome
+        run: npm run test:e2e
+      - name: Keep the recordings of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests
+          path: web/test-results
+          retention-days: 7
+
+  together:
+    name: App with server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Start the server and an empty database
+        run: docker compose up --detach --wait --wait-timeout 420
+      - run: npm ci
+        working-directory: web
+      - name: Tests in Chrome with the real server
+        run: npm run test:e2e:server
+        working-directory: web
+      - name: What the server said
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Keep the recordings of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-with-server-tests
+          path: web/test-results
+          retention-days: 7
+
+  packages:
+    name: New packages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Stops a pull request that brings in a package with a known serious security hole.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  # The one check that a merge waits for, so that jobs can be added or renamed without touching the settings.
+  all:
+    name: All checks
+    if: always()
+    needs: [app, server, browser, together, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Everything has to be green
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = false

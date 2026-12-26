@@ -1,0 +1,52 @@
+import { fileURLToPath } from 'node:url'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from 'vitest/config'
+
+// These two headers let the counter use several processor cores. vercel.json sets the same ones for the real site.
+const isolated = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+}
+const api = { '/api': { target: process.env.API_URL ?? 'http://127.0.0.1:8000', changeOrigin: false } }
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['icon.svg', 'icon-192.png', 'shed.svg'],
+      manifest: {
+        name: 'Hen counter',
+        short_name: 'Hens',
+        description: 'Count your hens and eggs with your phone.',
+        display: 'standalone',
+        start_url: '/',
+        background_color: '#0f3d2a',
+        theme_color: '#0f3d2a',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        ],
+      },
+      workbox: {
+        // The app itself is saved at once, with the small .mjs file that starts the counting engine. The model and the
+        // engine (.onnx, .wasm) are large: src/counter/saved-file.ts alone saves them, when they are first used.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
+        navigateFallbackDenylist: [/^\/api\//],
+        // On the very first visit too, the open page gets its files from the phone when the internet goes away.
+        clientsClaim: true,
+      },
+    }),
+  ],
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  worker: { format: 'es' },
+  server: { headers: isolated, proxy: api },
+  preview: { headers: isolated, proxy: api },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    restoreMocks: true,
+  },
+})

@@ -1,0 +1,190 @@
+.result {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.picture {
+  position: relative;
+  flex: none;
+  height: clamp(240px, 42.5dvh, 520px);
+}
+.close {
+  position: absolute;
+  top: calc(var(--page-top) - 6px);
+  left: max(14px, env(safe-area-inset-left, 0px));
+}
+.undo {
+  position: absolute;
+  top: calc(var(--page-top) - 6px);
+  right: max(14px, env(safe-area-inset-right, 0px));
+  border-radius: 25px;
+  background: var(--shade);
+}
+.side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px var(--right) 12px var(--left);
+}
+
+/* One heading: a very large number, and next to it its words. Below it when there is no room. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+.number {
+  flex: none;
+  color: var(--number);
+  font-size: min(7.75rem, 30vw);
+  line-height: 0.8;
+  letter-spacing: -0.01em;
+}
+.words {
+  font: 700 var(--size-strong) / 1.2 var(--body);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--soft);
+  font-size: var(--size-small);
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.key li::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--hen);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.key [data-kind='unsure']::before {
+  background: var(--unsure);
+}
+.key [data-kind='egg']::before {
+  background: var(--egg);
+}
+.key [data-kind='ring']::before {
+  border: 2.5px solid var(--soft);
+  background: none;
+  box-shadow: none;
+}
+
+.unsure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 8px 8px 16px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--warn);
+  color: var(--warn-ink);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.check {
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--warn-ink);
+  color: var(--warn);
+  line-height: 1.2;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.row > :first-child {
+  flex: 1 1 6rem;
+}
+.row > :last-child {
+  flex: none;
+}
+.row h2 {
+  font-size: var(--size-body);
+}
+.row p {
+  color: var(--soft);
+  font-size: var(--size-small);
+}
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px var(--right) max(var(--bottom), 12px) var(--left);
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+}
+.again {
+  flex: 1;
+  min-height: 66px;
+}
+.save {
+  flex: 1.5;
+}
+.wrong {
+  flex: 1 1 100%;
+  color: var(--wrong);
+  font-weight: 700;
+}
+
+/* The picture next to the numbers. */
+@media (orientation: landscape) and (max-height: 499px) {
+  .result {
+    flex: none;
+    flex-direction: row;
+    height: 100dvh;
+  }
+  .picture {
+    flex: 1 1 52%;
+    height: 100%;
+  }
+  .side {
+    flex: 1 1 48%;
+    overflow-y: auto;
+  }
+  .number {
+    font-size: 5.5rem;
+  }
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  .picture {
+    height: clamp(300px, 100dvh - 470px, 640px);
+  }
+  .main,
+  .foot {
+    width: min(100%, 640px);
+    margin: 0 auto;
+  }
+  .side {
+    padding-bottom: 24px;
+  }
+}

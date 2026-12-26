@@ -1,0 +1,39 @@
+.menu {
+  --width: min(250px, calc(100% - 16px));
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--y) + 14px);
+  left: clamp(8px, calc(var(--x) - var(--width) / 2), calc(100% - var(--width) - 8px));
+  width: var(--width);
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--ground);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 14px 34px rgb(0 0 0 / 0.4);
+}
+.menu[data-upwards='true'] {
+  top: auto;
+  bottom: calc(100% - var(--y) + 14px);
+}
+.menu button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button + button {
+  margin-top: 2px;
+}
+.menu button:hover,
+.menu button:active {
+  background: var(--fill);
+}

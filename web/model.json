@@ -1,0 +1,10 @@
+{
+  "files": [
+    {
+      "name": "hens.onnx",
+      "url": "https://github.com/hasnainsaleem18/hen-counter/releases/download/model-5/hens.onnx",
+      "sha256": "a7f3adee960d19e318ebb94c79000014fe46f6ef35c94b54a36fa5461fd13065",
+      "bytes": 38094539
+    }
+  ]
+}

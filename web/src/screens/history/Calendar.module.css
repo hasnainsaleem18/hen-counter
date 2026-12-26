@@ -1,0 +1,48 @@
+.week,
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.week {
+  margin-bottom: 4px;
+  color: var(--soft);
+  font-size: var(--size-tiny);
+  line-height: 20px;
+  text-align: center;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: var(--size-tiny);
+  line-height: 1.1;
+  text-decoration: none;
+}
+.day b {
+  font-size: var(--size-body);
+}
+/* A thousand eggs still fit in a day. */
+.day .long {
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+.any {
+  border: 0;
+  background: var(--day);
+}
+.later {
+  border: 0;
+  color: var(--soft);
+  font-size: var(--size-body);
+}
+.today {
+  border: 0;
+  background: var(--day-now);
+  color: var(--day-now-ink);
+}

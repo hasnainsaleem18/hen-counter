@@ -1,0 +1,47 @@
+.shed {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: var(--page-top) var(--right) 22px var(--left);
+}
+.name {
+  flex: 1 1 11rem;
+  font-size: min(3.5rem, 13.5vw);
+  overflow-wrap: anywhere;
+}
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 18px var(--right) 14px var(--left);
+}
+.another {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  .head {
+    padding: 30px 40px;
+  }
+  .body {
+    flex: none;
+    width: min(100%, 700px);
+    gap: 34px;
+    padding: 30px 40px;
+  }
+}
