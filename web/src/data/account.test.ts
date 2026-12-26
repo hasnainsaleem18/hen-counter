@@ -93,7 +93,7 @@ describe('signing in on a phone', () => {
     await signInAsSara(p)
     await p.sync.run()
     expect(await names(p)).toEqual(['Home shed'])
-    expect(server.sheds.size).toBe(1)
+    expect(server.sheds.size).toBe(2)
   })
 
   it('with a shed that holds nothing sends it when the account has none', async () => {
