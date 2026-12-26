@@ -106,7 +106,7 @@ When the app or the server breaks, it tells [Sentry](https://sentry.io), and Sen
 - from the app: the page without anything after the `?`, and the browser's description of itself
 - from the server: the address as it is written in `routes/api.php`, so `sheds/{shed}` and not the id
 
-Never pictures, recordings of the screen, names, counts, cookies, what was typed or pressed, or the internet address. Two lists of allowed fields make sure of it: `web/src/alerts/sentry.ts` and `api/app/Support/ProblemReport.php`. Ordinary things are not reported: no internet, a wrong password, a blocked camera, a full phone. Without an address for the reports (`VITE_SENTRY_DSN`, `SENTRY_LARAVEL_DSN`) nothing is sent, as on a laptop and in the tests.
+Never pictures, recordings of the screen, names, counts, cookies, what was typed or pressed, or the internet address. Two lists of allowed fields make sure of it: `web/src/alerts/sentry.ts` and `api/app/Support/ProblemReport.php`. Sentry sees the internet address a report comes from, as every website does. Both projects there are set to keep neither the address nor the city that goes with it (**Security & Privacy**: no IP addresses, and a rule that removes `$user.geo`). Ordinary things are not reported: no internet, a wrong password, a blocked camera, a full phone. Without an address for the reports (`VITE_SENTRY_DSN`, `SENTRY_LARAVEL_DSN`) nothing is sent, as on a laptop and in the tests.
 
 ### Backup file
 
