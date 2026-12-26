@@ -1,4 +1,5 @@
 import Dexie from 'dexie'
+import { report } from '@/alerts'
 import type { Outcome } from './types.ts'
 
 /** An error whose message can be shown to the person as it is. */
@@ -31,6 +32,7 @@ export async function outcome<T>(work: () => Promise<T>): Promise<Outcome<T>> {
   } catch (e) {
     const reason = readable(e)
     if (!(reason instanceof Readable)) throw e
+    report(reason)
     return { ok: false, message: reason.message, ...(reason.fields && { fields: reason.fields }) }
   }
 }

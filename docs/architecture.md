@@ -32,10 +32,12 @@ flowchart TB
   person(["<b>Hen keeper</b><br/>counts and looks back"])
   system["<b>Hen Counter</b><br/>counts hens and eggs<br/>and keeps the counts"]
   mail["<b>Email service</b><br/>sends the link for<br/>a new password"]
+  sentry["<b>Sentry</b><br/>sends the makers an email<br/>when something breaks"]
 
   person -- "films the shed, fixes dots,<br/>saves counts" --> system
   system -. "asks to send a link" .-> mail
   mail -. "email" .-> person
+  system -- "what broke and where,<br/>never who" --> sentry
 
   classDef us fill:#0f3d2a,color:#ffffff,stroke:#0f3d2a
   classDef other fill:#e6ebe5,color:#14211a,stroke:#6b7a70
@@ -43,6 +45,7 @@ flowchart TB
   class system us
   class person other
   class mail planned
+  class sentry other
 ```
 
 ## 3. The large parts
@@ -245,6 +248,7 @@ The real site is planned: it opens with the first release. When nobody uses the 
 | The online database is brought back from an older copy | A phone that is ahead of the server notices it and sends what was lost. There is one gap, see part 11. |
 | The sign-in ends | Everything stays on the phone, and the app asks to sign in again. |
 | The phone is lost | With an account: sign in on another phone. Without one: only a backup file helps. |
+| The app or the server breaks | Sentry sends the makers an email. [What to do then](runbooks/README.md). |
 | Somebody guesses the id of another shed | The answer is "not found", as if it did not exist. |
 
 ## 9. Why this way
@@ -272,7 +276,7 @@ These are estimates, not measurements.
 - **Real phones are not tested yet.** The time limits for the graphics chip are guesses until then.
 - **Two parts of Vercel that we use are in beta:** running the app and the server in one project, and running a container. If they fail us, the same container runs on other hosts.
 - **Bringing back an older copy has a gap.** A phone notices it because its number is higher than the number of the shed. If a second phone saves enough first, the numbers have caught up, and the first phone notices nothing. The fix is a mark on the database that changes with every restore. It has to be there together with the backups.
-- **Backups and alarms for the online database do not exist yet.** They have to be there before the first release.
+- **Backups of the online database do not exist yet,** and nothing tells us yet when the whole site is down. Both have to be there with the first release.
 - **The list of received changes only grows.** That is no problem for years. If it becomes one, old ids can be removed after a safe time.
 - **Asking every minute** is worth replacing when many people use two phones at once.
 

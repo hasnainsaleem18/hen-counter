@@ -39,6 +39,13 @@ export default defineConfig({
       },
     }),
   ],
+  define: {
+    // Vercel says which site this is and which commit it was made from.
+    'import.meta.env.VITE_SITE': JSON.stringify(process.env.VERCEL_ENV === 'production' ? 'production' : 'test'),
+    'import.meta.env.VITE_RELEASE': JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? 'laptop'),
+  },
+  // With these a report about a problem shows the real lines. The code is public anyway. Phones do not load them.
+  build: { sourcemap: true },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   worker: { format: 'es' },
   server: { headers: isolated, proxy: api },

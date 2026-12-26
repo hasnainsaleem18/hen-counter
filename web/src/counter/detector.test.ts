@@ -72,7 +72,7 @@ describe('getting ready', () => {
     const detector = createDetector(make)
     const failed = detector.prepare()
     workers[0]!.say({ kind: 'no-model', reason: 'No internet' })
-    await expect(failed).rejects.toMatchObject({ problem: 'model-did-not-load', cause: 'No internet' })
+    await expect(failed).rejects.toMatchObject({ problem: 'model-did-not-load', cause: new Error('No internet') })
     expect(workers[0]!.terminate).toHaveBeenCalled()
 
     const again = detector.prepare()

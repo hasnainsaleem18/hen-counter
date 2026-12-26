@@ -95,6 +95,8 @@ accounts (`@example.com`) afterwards. Never run these tests with the real databa
 | `LOG_CHANNEL` | `stderr` |
 | `SESSION_DRIVER`, `CACHE_STORE` | `database` |
 | `QUEUE_CONNECTION` | `sync` |
+| `SENTRY_LARAVEL_DSN` | Where reports about problems go, from the Sentry project `hen-counter-server`. Not a secret. Without it nothing is sent. |
+| `VITE_SENTRY_DSN` | The same for the app, from `hen-counter-app`. It is read when the app is built. |
 | `PORT` | Optional. `8080` is the safe choice where a program may not use low ports. |
 
 Only when it should send emails for forgotten passwords. Without `MAIL_MAILER` the app does not offer it:

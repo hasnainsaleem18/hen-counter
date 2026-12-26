@@ -19,6 +19,7 @@ It does not keep a total of the flock, deaths, new hens or missing hens, it has 
 Rules that never bend:
 
 - Videos and pictures never leave the phone. The server only ever receives numbers, names, dates and an email address.
+- A report about a problem says what broke, never who it happened to. See "Reports about problems".
 - The phone saves first and sends later. Every screen works without internet, except making an account, signing in and a new password.
 - Sending the same change twice has the effect of sending it once.
 - A shed belongs to one account. Only that account can read or change it. For anybody else it does not exist (404, not 403).
@@ -95,6 +96,17 @@ Base path `/api`. JSON in, JSON out. Errors: `{ "message": "...", "errors": { "f
 - Sync runs after a write, when the internet comes back, when the app is opened or shown, and every 60 seconds while it is on screen. One at a time. Failures wait 2, 4, 8 ... up to 60 seconds.
 - 401 while sending: keep everything, ask to sign in again. 404 for a shed: it is not in this account any more; it leaves the phone after the person is told.
 - Signing out removes the account's records from the phone, after a warning if something was not sent yet.
+
+### Reports about problems
+
+When the app or the server breaks, it tells [Sentry](https://sentry.io), and Sentry sends the makers an email. A report holds only:
+
+- what went wrong and where in the code, with every email address replaced by `[email]`, and without the row that PostgreSQL repeats in its messages
+- the time, the version, and whether it is the real site or the test site
+- from the app: the page without anything after the `?`, and the browser's description of itself
+- from the server: the address as it is written in `routes/api.php`, so `sheds/{shed}` and not the id
+
+Never pictures, recordings of the screen, names, counts, cookies, what was typed or pressed, or the internet address. Two lists of allowed fields make sure of it: `web/src/alerts/sentry.ts` and `api/app/Support/ProblemReport.php`. Ordinary things are not reported: no internet, a wrong password, a blocked camera, a full phone. Without an address for the reports (`VITE_SENTRY_DSN`, `SENTRY_LARAVEL_DSN`) nothing is sent, as on a laptop and in the tests.
 
 ### Backup file
 

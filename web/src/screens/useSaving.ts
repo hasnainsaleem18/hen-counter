@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { report } from '@/alerts'
 import type { Outcome } from '@/data/types'
 import { errorWords } from './errorWords'
 
@@ -23,6 +24,7 @@ export function useSaving() {
       setFields(value.fields ?? {})
       return false
     } catch (error) {
+      report(error)
       setWrong(errorWords(error) ?? 'This did not work. Try again.')
       return false
     } finally {
