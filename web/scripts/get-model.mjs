@@ -24,14 +24,30 @@ async function readIfThere(path) {
   }
 }
 
+/** Tries again when the other side is busy or the line breaks, so that one bad second does not stop a release. */
+async function download(url) {
+  for (let pause = 2; ; pause *= 2) {
+    let problem
+    try {
+      const response = await fetch(url)
+      if (response.ok) return Buffer.from(await response.arrayBuffer())
+      problem = new Error(`${url} answered ${response.status}`)
+      if (response.status < 500 && response.status !== 429) throw Object.assign(problem, { final: true })
+    } catch (e) {
+      problem = e
+    }
+    if (problem.final || pause > 16) throw problem
+    console.log(`Model: ${problem.message}. Next try in ${pause} seconds`)
+    await new Promise((done) => setTimeout(done, pause * 1000))
+  }
+}
+
 async function get(file) {
   const path = join(folder, file.name)
   const there = await readIfThere(path)
   if (there && !wrongWith(there, file)) return `${file.name} is there already`
 
-  const response = await fetch(file.url)
-  if (!response.ok) throw new Error(`${file.url} answered ${response.status}`)
-  const data = Buffer.from(await response.arrayBuffer())
+  const data = await download(file.url)
   const wrong = wrongWith(data, file)
   if (wrong) throw new Error(`${file.url} is not the right file: ${wrong}`)
 

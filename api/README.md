@@ -80,6 +80,12 @@ So somebody who breaks in through the server cannot remove or change a table. Th
 the backups matter: [how to bring one back](../docs/runbooks/bring-back.md). New tables are open to `hen_app` and
 `hen_backup` without an extra step, as long as `hen_owner` makes them.
 
+Neon lets a read-only user read tables, but not the counters that number their rows, and a copy needs both. So after
+making `hen_backup`, run this once as `hen_owner`:
+
+    GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO hen_backup;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO hen_backup;
+
 To try the app with the test copy, start the image with `PORT=8080` and the `DB_URL` of `hen_app` on `test`, and
 publish it on port 8010. Then, in `web`: `API_URL=http://127.0.0.1:8010 npm run test:e2e:server`. Delete the made-up
 accounts (`@example.com`) afterwards. Never run these tests with the real database.
