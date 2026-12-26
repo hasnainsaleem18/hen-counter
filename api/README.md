@@ -51,7 +51,7 @@ or on 80.
        docker build -t hen-counter-api api
        docker run --rm -e DB_URL='postgresql://...' hen-counter-api php artisan migrate --force
 
-   With Neon, use the direct address here (without `-pooler`).
+   With Neon, use the direct address of the owner here (without `-pooler`). First on the test copy, then on the real one.
 4. Release, then open `/api/health`.
 
 To go back, release the version before. So a change to the tables must also work with the version before it: add
@@ -60,12 +60,32 @@ first, remove in a later release.
 The server believes the visitor's address that the platform sends along, because the limits on tries need it. So it
 must only be reachable through the platform, never directly.
 
+### The online database
+
+It is a Neon project in Singapore with PostgreSQL 17, the same version as on a laptop. It has two branches, which are
+two separate copies: `main` is the real one, `test` is for trying things out.
+
+Each copy has two users, and every password is different:
+
+| User | May | Used for |
+|---|---|---|
+| `hen_owner` | change tables | only `php artisan migrate`, over the direct address |
+| `hen_app` | read, add, change and delete rows | the running server, over the pooled address |
+
+So somebody who breaks in through the server cannot remove or change a table. The rows are still in reach, which is why
+the backups matter. New tables are open to `hen_app` without
+an extra step, as long as `hen_owner` makes them.
+
+To try the app with the test copy, start the image with `PORT=8080` and the `DB_URL` of `hen_app` on `test`, and
+publish it on port 8010. Then, in `web`: `API_URL=http://127.0.0.1:8010 npm run test:e2e:server`. Delete the made-up
+accounts (`@example.com`) afterwards. Never run these tests with the real database.
+
 ### Variables
 
 | Name | Value |
 |---|---|
 | `APP_KEY` | The key from step 1. Secret. |
-| `DB_URL` | The address of the database. With Neon: the pooled one (with `-pooler`), ending in `?sslmode=require`. Secret. |
+| `DB_URL` | The address of the database. With Neon: the pooled one (with `-pooler`) of `hen_app`, with `sslmode=require`. Secret. |
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` |
 | `APP_URL` | The address of the web app, like `https://hens.example.com`. Links in emails start with it. |

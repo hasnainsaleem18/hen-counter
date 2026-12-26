@@ -217,14 +217,16 @@ flowchart TB
   api -. "SQL, encrypted" .-> neon
 
   classDef us fill:#0f3d2a,color:#ffffff,stroke:#0f3d2a
+  classDef store fill:#ffc629,color:#14211a,stroke:#8a6a00
   classDef planned fill:#ffffff,color:#14211a,stroke:#6b7a70,stroke-dasharray:5 4
   classDef other fill:#e6ebe5,color:#14211a,stroke:#6b7a70
   class checks us
-  class web,api,neon planned
+  class web,api planned
+  class neon store
   class dev,phone other
 ```
 
-Today the server and its database run only on a laptop and in the checks, with Docker. The app and the server share one web address, so the sign-in cookie never has to be opened to another site.
+Today the server runs only on a laptop and in the checks, with Docker. The database on Neon exists now and is still empty: the server that will use it is not online yet. The app and the server share one web address, so the sign-in cookie never has to be opened to another site.
 
 The old site is still online from the files in the root folder. It stays until the new app was tried on real phones.
 
