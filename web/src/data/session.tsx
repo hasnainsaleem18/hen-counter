@@ -4,7 +4,7 @@ import { signIn, signOut, signUp } from './account.ts'
 import type { PhoneState, StoredShed } from './db.ts'
 import { orReadable, outcome } from './errors.ts'
 import { phone } from './phone.ts'
-import { allSheds } from './sheds.ts'
+import { allSheds, countWaiting } from './sheds.ts'
 import type { SessionApi } from './types.ts'
 
 const { db, api, sync } = phone
@@ -14,6 +14,8 @@ interface PhoneData {
   state: PhoneState | undefined
   sheds: StoredShed[]
   current: StoredShed | null
+  /** Changes that the account does not have yet. Read here, so that a page that opens knows it from the start. */
+  waiting: number
   canResetPassword: boolean
 }
 
@@ -21,6 +23,7 @@ const PhoneContext = createContext<PhoneData | null>(null)
 
 const readPhone = (): Promise<{ state: PhoneState; sheds: StoredShed[] }> =>
   orReadable(async () => ({ state: await db.state(), sheds: await allSheds(db) }))
+const readWaiting = (): Promise<number> => orReadable(() => countWaiting(db))
 
 /** Asked only while somebody might need it. Without an answer the link is not shown. */
 function useCanResetPassword(signedOut: boolean): boolean {
@@ -48,14 +51,16 @@ function useCanResetPassword(signedOut: boolean): boolean {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => sync.start(), [])
-  const read = useLiveQuery(readPhone)
+  const phoneNow = useLiveQuery(readPhone)
+  const waiting = useLiveQuery(readWaiting)
+  const read = waiting === undefined ? undefined : phoneNow
   const canResetPassword = useCanResetPassword(!!read && (!read.state.user || read.state.expired))
 
   const data = useMemo((): PhoneData => {
     const sheds = read?.sheds ?? []
     const current = sheds.find((s) => s.id === read?.state.shedId) ?? sheds[0] ?? null
-    return { state: read?.state, sheds, current, canResetPassword }
-  }, [read, canResetPassword])
+    return { state: read?.state, sheds, current, waiting: waiting ?? 0, canResetPassword }
+  }, [read, waiting, canResetPassword])
 
   return <PhoneContext value={data}>{children}</PhoneContext>
 }

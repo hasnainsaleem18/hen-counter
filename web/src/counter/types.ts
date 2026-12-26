@@ -42,7 +42,14 @@ export interface RecordingState {
 export type Progress =
   | { step: 'loading'; done: number; total: number }
   | { step: 'reading'; part: number }
-  | { step: 'counting'; picture: number; of: number; secondsLeft: number | null; part: number; preview: HTMLCanvasElement | null }
+  | {
+      step: 'counting'
+      picture: number
+      of: number
+      secondsLeft: number | null
+      part: number
+      preview: HTMLCanvasElement | null
+    }
   | { step: 'checking' }
 
 export type CounterProblem =
@@ -55,7 +62,10 @@ export type CounterProblem =
   | 'counting-failed'
 
 export class CounterError extends Error {
-  constructor(readonly problem: CounterProblem, options?: ErrorOptions) {
+  constructor(
+    readonly problem: CounterProblem,
+    options?: ErrorOptions,
+  ) {
     super(problem, options)
     this.name = 'CounterError'
   }

@@ -77,6 +77,7 @@ test('one account shows the same numbers on two phones', async ({ page, browser 
 
   await test.step('a change on the second phone reaches the first one', async () => {
     await addEggs(second, 2)
+    await expect(eggs(second, 5)).toBeVisible()
     await tab(second, 'Shed').click()
     await expect(saved(second)).toBeVisible()
     await page.reload()

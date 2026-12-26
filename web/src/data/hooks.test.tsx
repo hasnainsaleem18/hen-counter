@@ -1,5 +1,5 @@
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   bringBack,
@@ -54,8 +54,8 @@ const useEverything = () => ({
   sync: useSync(),
 })
 
-async function open() {
-  const app = renderHook(useEverything, { wrapper: inApp })
+async function open(wrapper = inApp) {
+  const app = renderHook(useEverything, { wrapper })
   await waitFor(() => expect(app.result.current.sheds.loading).toBe(false), slow)
   return app
 }
@@ -65,8 +65,8 @@ const count = (app: App, hens: number) => act(() => app.result.current.actions.s
 const lastCount = (app: App) => app.result.current.today?.lastCount?.n
 
 /** The app on this phone, signed in as Sara, with one shed in the account and a count of 58 hens in it. */
-async function openAsSara() {
-  const app = await open()
+async function openAsSara(wrapper = inApp) {
+  const app = await open(wrapper)
   await act(() => app.result.current.sheds.create('Home shed'))
   await count(app, 58)
   await act(() => app.result.current.session.signUp('Sara', 'sara@example.com', 'password'))
@@ -152,6 +152,32 @@ describe('with an account', () => {
     line.offline = false
     await act(() => again.result.current.sync.syncNow())
     await saved(again)
+  })
+
+  it('never says that all is saved while eggs wait, not even when a page has just opened', async () => {
+    const seen: string[] = []
+    const Page = () => {
+      seen.push(useSync().state)
+      return null
+    }
+    const Tab = () => {
+      const [open, setOpen] = useState(false)
+      return open ? <Page /> : <button onClick={() => setOpen(true)}>Shed</button>
+    }
+    const { app } = await openAsSara(({ children }) => (
+      <DataProvider>
+        {children}
+        <Tab />
+      </DataProvider>
+    ))
+    await act(() => app.result.current.actions.addEggs(2))
+    await waitFor(() => expect(app.result.current.sync).toMatchObject({ state: 'saving', waiting: 1 }), slow)
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Shed' }).click()
+      await breathe()
+    })
+    expect(new Set(seen)).toEqual(new Set(['saving']))
   })
 
   it('asks to sign in again after a real 401, and records still go on', async () => {
