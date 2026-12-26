@@ -66,7 +66,7 @@ export function createDetector(newWorker: (graphics: boolean) => Worker = startW
     new Promise((resolve, reject) => {
       const fail = (reason: string) => {
         giveUp(reason)
-        reject(new CounterError('model-did-not-load', { cause: reason }))
+        reject(new CounterError('model-did-not-load', { cause: new Error(reason) }))
       }
       /** The chip hangs, and a call that hangs cannot be taken back. So its whole worker goes, and a new one does it. */
       const stuck = () => {

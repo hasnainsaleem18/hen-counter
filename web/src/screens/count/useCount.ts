@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { report } from '@/alerts'
 import type { Progress } from '@/counter/types'
 import { problemIn, theCounter } from './counter'
 import { countReducer, idle, type CountState, type Job } from './machine'
@@ -38,7 +39,9 @@ export function useCount() {
           'file' in job ? await counter.countFile(job.file, options) : await counter.count(job.taken, options)
         if (!signal.aborted) dispatch({ do: 'counted', result })
       } catch (error) {
-        if (!signal.aborted) dispatch({ do: 'failed', problem: problemIn(error, 'counting-failed'), again: job })
+        if (signal.aborted) return
+        report(error)
+        dispatch({ do: 'failed', problem: problemIn(error, 'counting-failed'), again: job })
       }
     },
     [stop],

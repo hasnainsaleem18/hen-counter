@@ -1,0 +1,9 @@
+# What to do when an alarm comes
+
+One short page for each alarm. Read the page, do the first step, then decide.
+
+| The email says | Page |
+|---|---|
+| Something broke in the app or on the server | [A new problem](new-problem.md) |
+
+If a page was wrong or a step was missing, correct it before the problem is closed.

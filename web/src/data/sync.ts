@@ -1,4 +1,5 @@
 /** Sends what waits and gets what is new. Knows nothing about React. */
+import { report } from '@/alerts'
 import { type Api, ApiError } from './api.ts'
 import type { HenDb, StoredShed } from './db.ts'
 import { giveBack, settle, takeBatch } from './outbox.ts'
@@ -183,6 +184,7 @@ export function createSync({
         return
       }
       if (!(e instanceof ApiError)) console.error(e)
+      report(e)
       failures += 1
       setTrouble(e instanceof ApiError && e.reason === 'offline' ? 'offline' : 'server')
     }

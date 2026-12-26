@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type Dispatch } from 'react'
+import { report } from '@/alerts'
 import type { Recording, RecordingState, Taken } from '@/counter/types'
 import { RoundButton } from '@/ui/Button'
 import { classes } from '@/ui/classes'
@@ -46,6 +47,7 @@ export function Camera({ mode, now, ready, dispatch, onTaken, onStop }: Props) {
         if (!stop.signal.aborted) hand(pictures)
       } catch (error) {
         if (stop.signal.aborted) return
+        report(error)
         dispatch({ do: 'failed', problem: problemIn(error, 'camera-did-not-start'), again: { mode } })
       }
     }
@@ -59,6 +61,7 @@ export function Camera({ mode, now, ready, dispatch, onTaken, onStop }: Props) {
       await to.setWide(!wide)
       setWide(to.wide)
     } catch (error) {
+      report(error)
       dispatch({ do: 'failed', problem: problemIn(error, 'camera-did-not-start'), again: { mode } })
     } finally {
       setSwitching(false)
