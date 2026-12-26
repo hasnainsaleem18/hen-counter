@@ -45,6 +45,16 @@ describe('the account', () => {
   })
 })
 
+describe('the code', () => {
+  it('can be found by everybody who uses the app, as the licence asks', async () => {
+    await openApp('/shed')
+    expect(screen.getByRole('link', { name: 'See the code' })).toHaveAttribute(
+      'href',
+      'https://github.com/hasnainsaleem18/hen-counter',
+    )
+  })
+})
+
 describe('signing out', () => {
   it('asks, then goes to the sign in page', async () => {
     const { user, address } = await openApp('/shed')

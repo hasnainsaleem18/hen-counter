@@ -233,9 +233,9 @@ The app and the server share one web address, so the sign-in cookie never has to
 |---|---|---|---|
 | Of a pull request | every push to a branch | only people with a Vercel sign-in to this project | the test copy |
 | Test site | every merge into `develop` | the same | the test copy |
-| Real site | a person who releases it | everybody | the real one |
+| [Real site](https://hen-counter.vercel.app) | every merge into `main`, which only a person does | everybody | the real one |
 
-The real site is planned: it opens with the first release. When nobody uses the server, it stops, and the database sleeps after 5 minutes. The first answer after that took about one second on the test site.
+When nobody uses the server, it stops, and the database sleeps after 5 minutes. The first answer after that took about one second on the test site.
 
 ## 8. When something goes wrong
 
@@ -249,6 +249,7 @@ The real site is planned: it opens with the first release. When nobody uses the 
 | The sign-in ends | Everything stays on the phone, and the app asks to sign in again. |
 | The phone is lost | With an account: sign in on another phone. Without one: only a backup file helps. |
 | The app or the server breaks | Sentry sends the makers an email. [What to do then](runbooks/README.md). |
+| The site cannot be opened | Sentry opens the front page again and again, and sends an email when that fails. |
 | Somebody guesses the id of another shed | The answer is "not found", as if it did not exist. |
 
 ## 9. Why this way
@@ -277,7 +278,7 @@ These are estimates, not measurements.
 - **Two parts of Vercel that we use are in beta:** running the app and the server in one project, and running a container. If they fail us, the same container runs on other hosts.
 - **A restore can only be repaired from the phones.** What no phone holds any more is lost, and that is at most the time since the last backup. A shed or an account that was made after that backup is gone on the server, and the app then treats it as not in the account any more. So before a restore is used, look for new accounts in the damaged database if it can still be read.
 - **A day can be missing after a restore.** A private repository copies the database every night, tries the copy out, encrypts it and keeps it for 90 days. Neon itself can go back 6 hours. What was saved in between is only on the phones. An account that is deleted is still in the copies until the 90 days are over. [How to bring a copy back](runbooks/bring-back.md).
-- **Nothing tells us yet when the whole site is down.** That has to be there with the first release.
+- **The "site is down" alarm only opens the front page.** It does not ask the server, because that would keep the database awake and use up its free hours. When only the server is down, the first phone that gets a wrong answer reports it.
 - **The list of received changes only grows.** That is no problem for years. If it becomes one, old ids can be removed after a safe time.
 - **Asking every minute** is worth replacing when many people use two phones at once.
 

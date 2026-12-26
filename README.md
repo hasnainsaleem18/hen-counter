@@ -8,7 +8,9 @@ A free web app that counts the hens and eggs in a shed with a phone.
 
 It works in the browser of an iPhone or an Android phone, also without internet. Pictures and videos never leave the phone. Counts are saved on the phone, and online if you make an account.
 
-The first release is not online yet. [CHANGELOG.md](CHANGELOG.md) says what is in it.
+**Open it on your phone: https://hen-counter.vercel.app**
+
+[CHANGELOG.md](CHANGELOG.md) says what is in each version.
 
 ## Run it on a computer
 

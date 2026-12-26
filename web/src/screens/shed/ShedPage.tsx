@@ -33,6 +33,10 @@ export function ShedPage() {
           Add another shed
           <Icon name="right" />
         </Link>
+        <p className={styles.free}>
+          This app is free, and anybody may read how it is made.{' '}
+          <a href="https://github.com/hasnainsaleem18/hen-counter">See the code</a>
+        </p>
       </div>
       {changing && <ChangeSheet onClose={() => setChanging(false)} />}
     </main>

@@ -82,7 +82,7 @@ function Stage() {
     </>
   )
   return (
-    <div className={styles.stage}>
+    <header className={styles.stage}>
       <div className={styles.scene} aria-hidden="true">
         <img className={styles.shed} src={drawing.src} alt="" width={drawing.width} height={drawing.height} />
         <div className={styles.seen}>
@@ -105,7 +105,7 @@ function Stage() {
       ) : (
         <span className={styles.label}>{label}</span>
       )}
-    </div>
+    </header>
   )
 }
 
