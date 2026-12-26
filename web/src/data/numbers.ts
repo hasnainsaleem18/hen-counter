@@ -43,13 +43,16 @@ export function todayView(records: Entry[], day: string): Today {
 }
 
 export function monthView(records: Entry[], year: number, month0: number): Month {
-  const days = daysOfMonth(year, month0).map((day) => ({
-    day,
-    eggs: eggsOn(records, day),
-    any: records.some((r) => r.day === day && !r.deleted),
-  }))
-  const laid = days.filter((d) => d.eggs > 0)
-  const eggs = laid.reduce((n, d) => n + d.eggs, 0)
+  const days = daysOfMonth(year, month0).map((day) => {
+    const ofDay = records.filter((r) => r.day === day)
+    return {
+      day,
+      hens: lastCount(ofDay)?.n ?? null,
+      eggs: saved(ofDay, 'eggs').length > 0 ? eggsOn(ofDay, day) : null,
+    }
+  })
+  const laid = days.map((d) => d.eggs ?? 0).filter((n) => n > 0)
+  const eggs = laid.reduce((sum, n) => sum + n, 0)
   return { days, eggs, average: laid.length ? Math.round(eggs / laid.length) : 0 }
 }
 

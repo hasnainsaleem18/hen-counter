@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import { useDay, useSheds, useToday } from '@/data'
-import type { Day, HenRecord } from '@/data/types'
+import type { HenRecord } from '@/data/types'
 import { Button, RoundLink } from '@/ui/Button'
+import { classes } from '@/ui/classes'
 import { Heading } from '@/ui/Heading'
 import { Waiting } from '@/ui/Waiting'
 import { clock, countOf, dayAndDate, isDay, monthKey, monthName, monthOf, number } from '@/ui/words'
@@ -38,7 +39,7 @@ function OneDay({ date, today }: { date: string; today: string }) {
   if (!day || !current) return <Waiting title={dayAndDate(date)} />
 
   const { hens, eggs, eggsAt, counts } = day
-  const hasEggs = eggs > 0 || eggsAt !== null
+  const hasEggs = eggsAt !== null
   const month = monthOf(date)
   return (
     <main className={styles.page}>
@@ -55,7 +56,7 @@ function OneDay({ date, today }: { date: string; today: string }) {
         <Heading title={dayAndDate(date)} className={styles.title}>
           {dayAndDate(date)}
         </Heading>
-        <Numbers hens={hens} eggs={eggs} />
+        <Numbers hens={hens} eggs={hasEggs ? eggs : null} />
       </header>
 
       <div className={styles.body}>
@@ -102,26 +103,40 @@ function OneDay({ date, today }: { date: string; today: string }) {
   )
 }
 
-const Numbers = ({ hens, eggs }: Pick<Day, 'hens' | 'eggs'>) => (
+const Numbers = ({ hens, eggs }: { hens: number | null; eggs: number | null }) => (
   <div className={styles.numbers}>
-    {hens === null ? (
-      <p>
-        <span className="spoken">Hens not counted</span>
-        <span aria-hidden="true" className={`sign ${styles.number}`}>
-          –
-        </span>{' '}
-        <span aria-hidden="true">hens</span>
-      </p>
-    ) : (
-      <p>
-        <span className={`sign ${styles.number}`}>{number(hens)}</span> {hens === 1 ? 'hen' : 'hens'}
-      </p>
-    )}
-    <p>
-      <span className={`sign ${styles.number} ${styles.eggs}`}>{number(eggs)}</span> {eggs === 1 ? 'egg' : 'eggs'}
-    </p>
+    <Amount n={hens} thing="hen" missing="Hens not counted" />
+    <Amount n={eggs} thing="egg" missing="No eggs saved" className={styles.eggs} />
   </div>
 )
+
+interface AmountProps {
+  n: number | null
+  thing: string
+  /** Said in place of the dash. */
+  missing: string
+  className?: string
+}
+
+function Amount({ n, thing, missing, className }: AmountProps) {
+  const look = classes('sign', styles.number, className)
+  if (n === null) {
+    return (
+      <p>
+        <span className="spoken">{missing}</span>
+        <span aria-hidden="true" className={look}>
+          –
+        </span>{' '}
+        <span aria-hidden="true">{thing}s</span>
+      </p>
+    )
+  }
+  return (
+    <p>
+      <span className={look}>{number(n)}</span> {n === 1 ? thing : `${thing}s`}
+    </p>
+  )
+}
 
 const Line = ({ words, at }: { words: string; at: number | null }) => (
   <div>

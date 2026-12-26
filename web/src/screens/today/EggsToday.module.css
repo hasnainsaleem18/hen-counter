@@ -6,7 +6,7 @@
   gap: 10px 12px;
 }
 .words {
-  flex: 1 1 9.5rem;
+  flex: 1 1 6.5rem;
 }
 .words h2 {
   font-size: var(--size-strong);
@@ -22,7 +22,7 @@
   border: 0;
   border-radius: var(--round);
   background: none;
-  font: 900 4rem/1 var(--sign);
+  font: 900 min(4rem, calc(16rem / var(--letters))) / 1 var(--sign);
   text-align: center;
   cursor: pointer;
 }

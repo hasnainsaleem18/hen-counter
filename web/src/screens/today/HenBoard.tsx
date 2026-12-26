@@ -35,13 +35,19 @@ export function HenBoard({ today: { lastCount, day }, card, children }: Props) {
       className={classes('planks', styles.board, card && styles.card)}
       style={{ '--letters': text?.length ?? 1 } as CSSProperties}
     >
-      <Hen className={styles.hen} />
       <div className={styles.inside}>
-        {children}
-        <div className={styles.count}>
-          {card ? <p className="sign">{count}</p> : <Heading title="Today">{count}</Heading>}
+        <div className={styles.perch}>
+          <Hen className={styles.hen} />
         </div>
-        <div>
+        <div className={styles.top}>{children}</div>
+        {card ? (
+          <p className={`sign ${styles.count}`}>{count}</p>
+        ) : (
+          <Heading title="Today" className={styles.count}>
+            {count}
+          </Heading>
+        )}
+        <div className={styles.again}>
           {lastCount ? (
             <button type="button" className={styles.pill} onClick={() => countNow({ mode: 'sweep' })}>
               <Icon name="camera" size={22} weight={2.4} />

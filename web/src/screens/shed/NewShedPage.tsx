@@ -57,6 +57,7 @@ function NewShed({ first }: { first: boolean }) {
     <PlainPage
       title={first ? 'Your shed' : 'Another shed'}
       intro={backup ? 'Your old records are ready.' : 'Give it a name, then you can count.'}
+      hen
     >
       <form className={styles.form} onSubmit={(event) => void start(event)}>
         <Field
@@ -67,6 +68,23 @@ function NewShed({ first }: { first: boolean }) {
           wrong={tried && nameless ? 'Give it a name.' : undefined}
           onChange={setName}
         />
+
+        <div className={styles.end}>
+          <Wrong>{making.wrong}</Wrong>
+          <Button
+            type="submit"
+            look="main"
+            className={styles.start}
+            disabled={making.busy || reading.busy || made !== null}
+          >
+            Start
+          </Button>
+          {!first ? (
+            <Link to="/shed">Go back</Link>
+          ) : (
+            status === 'guest' && <Link to="/sign-in">I have an account</Link>
+          )}
+        </div>
 
         <section className={styles.old}>
           {backup ? (
@@ -87,23 +105,6 @@ function NewShed({ first }: { first: boolean }) {
             </>
           )}
         </section>
-
-        <div className={styles.end}>
-          <Wrong>{making.wrong}</Wrong>
-          <Button
-            type="submit"
-            look="main"
-            className={styles.start}
-            disabled={making.busy || reading.busy || made !== null}
-          >
-            Start
-          </Button>
-          {!first ? (
-            <Link to="/shed">Go back</Link>
-          ) : (
-            status === 'guest' && <Link to="/sign-in">I have an account</Link>
-          )}
-        </div>
       </form>
     </PlainPage>
   )

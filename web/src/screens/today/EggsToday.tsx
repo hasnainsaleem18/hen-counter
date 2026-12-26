@@ -25,6 +25,7 @@ export function EggsToday({ today, onType }: Props) {
       </div>
       <Stepper
         thing="egg"
+        letters={number(eggs).length}
         loud
         canLess={eggs > 0}
         onLess={() => void run(() => addEggs(-1))}

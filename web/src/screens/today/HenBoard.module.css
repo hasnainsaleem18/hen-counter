@@ -1,8 +1,47 @@
+/* The board takes the room that the eggs leave, so that the eggs are near the thumb. */
 .board {
-  position: relative;
+  --edge-top: var(--page-top);
+  --edge-right: var(--right);
+  --edge-bottom: 20px;
+  --edge-left: var(--left);
+  flex: 1 0 auto;
+  display: flex;
+  /* Keeps the hen, which stands behind the words, in front of the planks. */
+  isolation: isolate;
   overflow: hidden;
   min-height: min(356px, 40dvh);
-  padding: var(--page-top) var(--right) 20px var(--left);
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+}
+/* Four rows: the top, the number, when it was, and the way to the next count. */
+.inside {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  container-type: inline-size;
+}
+.top {
+  grid-area: 1 / 1;
+}
+.count {
+  grid-area: 2 / 1 / 4 / 1;
+  display: grid;
+  grid-template-rows: subgrid;
+  margin-top: 16px;
+}
+.again {
+  grid-area: 4 / 1;
+  align-self: end;
+  margin-top: 14px;
+}
+/* Behind the words, up to the edges of the board. */
+.perch {
+  grid-area: 1 / 1 / -1 / 1;
+  position: relative;
+  z-index: -1;
+  margin: calc(var(--edge-top) * -1) calc(var(--edge-right) * -1) calc(var(--edge-bottom) * -1)
+    calc(var(--edge-left) * -1);
+  container-type: size;
 }
 /* Never behind the words or the number: when they need the room, the hen only looks around the corner. */
 .hen {
@@ -12,24 +51,14 @@
   left: max(100% - var(--shown), 13.3rem, var(--letters) * 5.6rem);
   width: 228px;
 }
-.inside {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.count {
-  container-type: inline-size;
-}
 .number {
-  display: block;
+  --largest: 11.875rem;
   /* Long numbers get smaller, so that they stay on the board. */
-  font-size: min(11.875rem, calc(100cqw / (var(--letters) * 0.5)));
+  font-size: min(var(--largest), calc(100cqw / (var(--letters) * 0.5)));
   line-height: 0.78;
   letter-spacing: -0.02em;
 }
 .when {
-  display: block;
   max-width: 12rem;
   margin-top: 20px;
   font: 700 var(--size-lead) / 1.25 var(--body);
@@ -56,24 +85,47 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  touch-action: manipulation;
 }
 .card {
+  --edge-top: 26px;
+  --edge-right: 26px;
+  --edge-bottom: 24px;
+  --edge-left: 26px;
+  flex: none;
   min-height: 330px;
-  padding: 26px 26px 24px;
   border-radius: var(--round-card);
+}
+.card .count {
+  margin-top: 0;
 }
 .card .hen {
   --shown: 246px;
   bottom: -26px;
   width: 270px;
 }
-.card .inside {
-  height: 100%;
-  justify-content: space-between;
-}
 @media (orientation: landscape) and (max-height: 499px) {
   .hen {
     --shown: 268px;
+  }
+}
+/* A phone with room: a larger number, and below it a hen as large as the rest of the board allows. */
+@media (orientation: portrait) and (min-width: 360px) and (max-width: 899px) and (min-height: 640px) {
+  .number {
+    --largest: 14.5rem;
+  }
+  .when {
+    max-width: min(12rem, 44cqw);
+    font-size: 1.25rem;
+  }
+  .perch {
+    grid-row-start: 3;
+    margin-top: 0;
+  }
+  .hen {
+    --size: min(318px, 112cqh, 76cqw);
+    right: calc(var(--size) * -0.214);
+    bottom: calc(var(--size) * -0.094);
+    left: auto;
+    width: var(--size);
   }
 }

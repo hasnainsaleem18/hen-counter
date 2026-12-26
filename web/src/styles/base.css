@@ -42,6 +42,19 @@ fieldset {
 a {
   color: var(--number);
 }
+/* Holding a finger on something to press does not select its words. */
+a,
+button,
+label:has(input[type='file']) {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Everything answers the finger at once. Painted buttons have their own answer. */
+a:active,
+button:active {
+  opacity: 0.6;
+}
 :focus-visible {
   outline: 3px solid var(--straw);
   outline-offset: 2px;

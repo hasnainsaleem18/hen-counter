@@ -77,14 +77,21 @@ describe('month', () => {
       record('eggs', 99, { day: '2026-11-30' }),
       record('eggs', 99, { day: '2027-01-01' }),
       record('count', 1, { day: '2026-12-04', deleted: true }),
+      record('count', 50, { day: '2026-12-05' }),
+      record('count', 57, { day: '2026-12-05' }),
+      record('eggs', 2, { day: '2026-12-05' }),
+      record('eggs', -2, { day: '2026-12-05' }),
     ]
     const month = monthView(list, 2026, 11)
     expect(month.days).toHaveLength(31)
     expect(month).toMatchObject({ eggs: 35, average: 18 })
-    expect(month.days[0]).toEqual({ day: '2026-12-01', eggs: 0, any: true })
-    expect(month.days[1]).toEqual({ day: '2026-12-02', eggs: 15, any: true })
-    expect(month.days[2]).toEqual({ day: '2026-12-03', eggs: 0, any: false })
-    expect(month.days[3]).toEqual({ day: '2026-12-04', eggs: 0, any: false })
+    expect(month.days.slice(0, 5)).toEqual([
+      { day: '2026-12-01', hens: 58, eggs: null },
+      { day: '2026-12-02', hens: null, eggs: 15 },
+      { day: '2026-12-03', hens: null, eggs: null },
+      { day: '2026-12-04', hens: null, eggs: null },
+      { day: '2026-12-05', hens: 57, eggs: 0 },
+    ])
   })
 
   it('has no average without eggs', () => {

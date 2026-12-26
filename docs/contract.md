@@ -35,7 +35,7 @@ Numbers of a day are never stored as totals. They are worked out from the record
 | `eggs` | eggs added to that day; a correction can be negative; `by_hand` is 0 | -100000 to 100000 |
 
 - **last count** = the last `count` (by `at`, then `id`). The hens of a day are the last `count` of that day; without one there is no number, which is not the same as 0.
-- **eggs of a day** = max(0, sum of `eggs` records of that day). Two phones that each add eggs offline are both counted.
+- **eggs of a day** = max(0, sum of `eggs` records of that day). Without one there is no number, and the history shows a dash. Two phones that each add eggs offline are both counted.
 - `day` is the local date on the phone (`YYYY-MM-DD`), `at` is milliseconds since 1970.
 - A counted video sets the eggs of the day to the larger of what is there and what was seen, never the sum.
 - Deleted records stay as `deleted: true`, so other phones learn about it. They count for nothing.

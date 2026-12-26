@@ -7,7 +7,7 @@ import type { TodayProps } from './TodayPage'
 
 export function PhoneToday({ today, shedName, onType }: TodayProps) {
   return (
-    <main>
+    <main className={styles.page}>
       <HenBoard today={today}>
         <div className={styles.top}>
           <span className={styles.shed}>{shedName}</span>

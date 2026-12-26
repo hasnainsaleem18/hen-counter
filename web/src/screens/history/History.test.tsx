@@ -18,6 +18,30 @@ describe('a month', () => {
     expect(screen.getByRole('link', { name: '26 December, 41 eggs, today' })).toBeInTheDocument()
   })
 
+  it('lists hens and eggs of every day with something saved, the latest first', async () => {
+    data.months['2026-11']!.days[23] = { day: '2026-12-24', hens: 1, eggs: null }
+    data.months['2026-11']!.days[22] = { day: '2026-12-23', hens: null, eggs: null }
+    await openApp('/history')
+    const list = screen.getByRole('heading', { name: 'Day by day' }).closest('section')!
+    const rows = within(list).getAllByRole('link')
+    expect(rows.slice(0, 4).map((row) => row.getAttribute('aria-label'))).toEqual([
+      'Today, 58 hens, 41 eggs',
+      'Yesterday, 58 hens, 38 eggs',
+      'Thursday 24, 1 hen, no eggs saved',
+      'Tuesday 22, hens not counted, 42 eggs',
+    ])
+    expect(rows[2]).toHaveTextContent('Thursday 241 hen– eggs')
+    expect(rows[2]).toHaveAttribute('href', '/history/2026-12-24')
+  })
+
+  it('does not call a day without eggs "0 eggs"', async () => {
+    data.months['2026-11']!.days[23] = { day: '2026-12-24', hens: 58, eggs: null }
+    data.months['2026-11']!.days[22] = { day: '2026-12-23', hens: 58, eggs: 0 }
+    await openApp('/history')
+    expect(screen.getByRole('link', { name: '24 December, no eggs saved' })).toHaveTextContent('24–')
+    expect(screen.getByRole('link', { name: '23 December, 0 eggs' })).toHaveTextContent('230')
+  })
+
   it('goes back and forward, but not into the future', async () => {
     const { user, address } = await openApp('/history')
     expect(button('January 2027')).toBeDisabled()
@@ -33,6 +57,7 @@ describe('a month', () => {
     await openApp('/history?month=2025-12')
     expect(screen.getByRole('heading', { name: 'December 2025' })).toBeInTheDocument()
     expect(screen.getByText('Nothing saved. Tap a day to add what you remember.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Day by day' })).toBeNull()
     expect(screen.getByRole('link', { name: '3 December, nothing saved' })).toBeInTheDocument()
   })
 
@@ -57,11 +82,12 @@ describe('a day', () => {
     expect(screen.getByRole('link', { name: 'Back to December' })).toHaveAttribute('href', '/history?month=2026-12')
   })
 
-  it('does not call a day without a count "0 hens"', async () => {
+  it('does not call a day without a count "0 hens", or one without eggs "0 eggs"', async () => {
     await openApp('/history/2026-12-24')
     expect(screen.getByText('Hens not counted')).toBeInTheDocument()
-    expect(screen.getByText('–')).toHaveAttribute('aria-hidden', 'true')
-    expect(screen.getByText('0').closest('p')).toHaveTextContent('0 eggs')
+    expect(screen.getByText('No eggs saved')).toBeInTheDocument()
+    for (const dash of screen.getAllByText('–')) expect(dash).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByText('0')).toBeNull()
   })
 
   it('changes the eggs', async () => {

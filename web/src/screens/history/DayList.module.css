@@ -1,0 +1,36 @@
+/* One grid for all rows, so that the numbers stand below each other however long they are. */
+.list {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) repeat(2, minmax(min-content, max-content)) 20px;
+  column-gap: min(20px, 5vw);
+  margin-top: 4px;
+}
+.list li,
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.row {
+  align-items: center;
+  min-height: 56px;
+  padding: 6px 0;
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+.amount {
+  color: var(--soft);
+  font-weight: 400;
+  text-align: right;
+}
+.amount b {
+  color: var(--text);
+}
+.row svg {
+  color: var(--soft);
+}

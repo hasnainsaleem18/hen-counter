@@ -6,8 +6,10 @@ import styles from './Calendar.module.css'
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-const spoken = ({ day, eggs, any }: MonthDay, today: string) =>
-  [longDate(day), any ? countOf(eggs, 'egg') : 'nothing saved', day === today && 'today'].filter(Boolean).join(', ')
+const spokenEggs = ({ hens, eggs }: MonthDay) =>
+  eggs !== null ? countOf(eggs, 'egg') : hens !== null ? 'no eggs saved' : 'nothing saved'
+const spoken = (one: MonthDay, today: string) =>
+  [longDate(one.day), spokenEggs(one), one.day === today && 'today'].filter(Boolean).join(', ')
 
 /** A month of days with their eggs. Every day that has come can be opened, also to add what was forgotten. */
 export function Calendar({ days, today }: { days: MonthDay[]; today: string }) {
@@ -23,6 +25,8 @@ export function Calendar({ days, today }: { days: MonthDay[]; today: string }) {
       <ul className={styles.month}>
         {days.map((one, i) => {
           const date = Number(one.day.slice(8))
+          const any = one.hens !== null || one.eggs !== null
+          const eggs = one.eggs === null ? '–' : number(one.eggs)
           return (
             <li key={one.day} style={i === 0 ? { gridColumnStart: daysAfterMonday(one.day) + 1 } : undefined}>
               {one.day > today ? (
@@ -31,10 +35,10 @@ export function Calendar({ days, today }: { days: MonthDay[]; today: string }) {
                 <Link
                   to={`/history/${one.day}`}
                   aria-label={spoken(one, today)}
-                  className={classes(styles.day, one.any && styles.any, one.day === today && styles.today)}
+                  className={classes(styles.day, any && styles.any, one.day === today && styles.today)}
                 >
                   <span>{date}</span>
-                  {one.any && <b>{number(one.eggs)}</b>}
+                  {any && <b className={classes(eggs.length > 3 && styles.long)}>{eggs}</b>}
                 </Link>
               )}
             </li>

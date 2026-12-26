@@ -28,6 +28,9 @@ describe('without an account', () => {
     expect(screen.getByRole('link', { name: 'Make an account' })).toHaveAttribute('href', '/sign-up?next=/shed')
     expect(screen.getByRole('link', { name: 'I have an account' })).toHaveAttribute('href', '/sign-in?next=/shed')
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
+    // Said once, where the account is offered.
+    expect(screen.getAllByText(/only on this phone/)).toHaveLength(1)
+    expect(button('Download a backup')).toBeInTheDocument()
   })
 })
 
