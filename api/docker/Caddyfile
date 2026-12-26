@@ -1,0 +1,28 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	storage_check off
+	storage_clean_interval off
+	frankenphp
+}
+
+:{$PORT:80} {
+	root /app/public
+
+	# The largest sync, 200 changes, is far below this.
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+	}
+
+	encode zstd gzip
+
+	# There are no files to serve: Laravel answers every request.
+	rewrite /index.php
+	php
+}

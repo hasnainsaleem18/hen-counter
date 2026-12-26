@@ -1,0 +1,70 @@
+/* The colours, letters and sizes of the approved design. Screens use these names, never plain values. */
+:root {
+  color-scheme: light dark;
+
+  --green: #0f3d2a; /* painted planks */
+  --straw: #ffc629; /* main buttons, today, eggs */
+  --comb: #c93221; /* warnings while recording */
+  --ink: #14211a;
+
+  --ground: light-dark(#ffffff, #101a14);
+  --text: light-dark(#14211a, #ffffff);
+  --soft: light-dark(#4f5c54, #a9b5ac);
+  --line: light-dark(#dde3d9, #24332a);
+  --fill: light-dark(#f1f4ec, #24382c);
+  --field-line: light-dark(#7d8a81, #6f8076);
+  --number: light-dark(#14533a, #7fd6a8);
+  --day: light-dark(#e3efe5, #1d3427);
+  --day-now: light-dark(#0f3d2a, #7fd6a8);
+  --day-now-ink: light-dark(#ffffff, #14211a);
+  --bar: light-dark(#2b7a54, #3f9a6d);
+  --menu-now: light-dark(#ffc629, #2b4a39);
+  --warn: light-dark(#fff0c2, #33290a);
+  --warn-ink: light-dark(#4d3800, #ffe39a);
+  --wrong: light-dark(#b02a1a, #ff9d8c);
+
+  /* On the painted planks and on top of pictures: the same by day and by night. */
+  --on-green: #e4eee7;
+  --glass: rgb(255 255 255 / 0.14);
+  --shade: rgb(9 25 17 / 0.86);
+  --curtain: rgb(6 20 13 / 0.66);
+  --night: #0b130e;
+
+  --hen: #18b268;
+  --unsure: #ffc629;
+  --egg: #1f6fff;
+  --good: #1fbf6e;
+  --good-ground: #0f5c39;
+  --fast: #ff6a55;
+
+  --sign: 'Big Shoulders Variable', 'Arial Narrow', Impact, sans-serif;
+  --body: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+
+  /* Letter sizes grow with the text size the person chose. */
+  --size-tiny: 0.875rem;
+  --size-small: 0.9375rem;
+  --size-body: 1.0625rem;
+  --size-lead: 1.125rem;
+  --size-part: 1.25rem;
+  --size-strong: 1.3125rem;
+
+  --round: 14px;
+  --round-card: 20px;
+  --round-sheet: 28px;
+
+  --planks:
+    radial-gradient(120% 80% at 78% 0%, rgb(255 226 140 / 0.2), rgb(255 226 140 / 0) 60%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.3) 0 2px,
+      rgb(255 255 255 / 0.035) 2px 34px,
+      rgb(0 0 0 / 0.05) 34px 69px
+    );
+
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --left: max(20px, env(safe-area-inset-left, 0px));
+  --right: max(20px, env(safe-area-inset-right, 0px));
+  /* Where a page begins: under the clock of the phone, or a little below the edge. */
+  --page-top: max(calc(var(--top) + 10px), 22px);
+}

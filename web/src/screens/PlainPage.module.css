@@ -1,0 +1,86 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.head {
+  position: relative;
+  overflow: hidden;
+  padding: calc(var(--page-top) + 18px) var(--right) 26px var(--left);
+}
+.title {
+  position: relative;
+  max-width: 9ch;
+  font-size: min(4.5rem, 17.4vw);
+}
+.intro {
+  position: relative;
+  max-width: 40ch;
+  margin-top: 10px;
+  color: var(--on-green);
+  font-size: var(--size-lead);
+}
+/* The words stay on the left of the hen. */
+.withHen {
+  --hen: min(250px, 60vw, 32dvh);
+  --beside: calc(100vw - var(--hen) * 0.92 + 14px);
+  min-height: min(300px, 34dvh);
+}
+.withHen .title {
+  max-width: var(--beside);
+  font-size: min(4rem, 15.4vw);
+  line-height: 0.9;
+  overflow-wrap: break-word;
+}
+.withHen .intro {
+  max-width: var(--beside);
+}
+.hen {
+  position: absolute;
+  right: -34px;
+  bottom: -26px;
+  width: var(--hen);
+}
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 26px;
+  padding: 26px var(--right) max(var(--bottom), 20px) var(--left);
+}
+
+@media (orientation: landscape) and (max-height: 499px), (min-width: 900px) and (min-height: 500px) {
+  .page {
+    flex-direction: row;
+  }
+  .head {
+    flex: 0 0 40%;
+  }
+  /* Here the hen stands below the words. */
+  .withHen {
+    --beside: 100%;
+  }
+  .body {
+    flex: 1;
+  }
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  .head {
+    padding: 72px 48px;
+  }
+  .title,
+  .withHen .title {
+    font-size: 5.5rem;
+  }
+  .withHen {
+    --hen: 380px;
+  }
+  .body {
+    justify-content: center;
+    gap: 34px;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 48px;
+  }
+}

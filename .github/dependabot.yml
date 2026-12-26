@@ -1,0 +1,42 @@
+# Once a week: pull requests with newer versions of what we use. GitHub reads this file from main only.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    target-branch: develop
+    schedule: { interval: weekly }
+    # A version that turns out to be bad is usually found within days.
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    labels: [app]
+    groups:
+      small-updates: { update-types: [minor, patch] }
+    ignore:
+      # The counting engine is changed by hand, because counts can change with it.
+      - dependency-name: onnxruntime-web
+
+  - package-ecosystem: composer
+    directory: /api
+    target-branch: develop
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    labels: [server]
+    groups:
+      small-updates: { update-types: [minor, patch] }
+
+  - package-ecosystem: docker
+    directory: /api
+    target-branch: develop
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    labels: [server]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    labels: [setup]
+    groups:
+      actions: { patterns: ["*"] }

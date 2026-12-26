@@ -1,0 +1,60 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "hen-counter/api",
+    "type": "project",
+    "description": "The server of the Hen counter: accounts, sheds and the online copy of the records.",
+    "license": "AGPL-3.0-only",
+    "require": {
+        "php": "^8.4",
+        "ext-pdo_pgsql": "*",
+        "laravel/framework": "^13.17",
+        "laravel/sanctum": "^4.0",
+        "sentry/sentry-laravel": "^4.32"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
+        "laravel/boost": "^2.11",
+        "laravel/pint": "^1.27",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "check": [
+            "Composer\\Config::disableProcessTimeout",
+            "pint --test",
+            "phpstan analyse --memory-limit=1G --no-progress",
+            "pest"
+        ],
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ]
+    },
+    "config": {
+        "platform": {
+            "php": "8.4.0",
+            "ext-pdo_pgsql": "8.4.0"
+        },
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

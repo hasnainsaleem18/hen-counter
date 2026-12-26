@@ -1,0 +1,103 @@
+.button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--round);
+  font: 700 var(--size-body) / 1.15 var(--body);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:active,
+.round:active {
+  opacity: 1;
+}
+.button:active {
+  transform: translateY(1px);
+}
+.button:disabled,
+.round:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* A painted board. It goes down when it is pressed. */
+.main {
+  min-height: 66px;
+  padding: 6px 18px 10px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.16);
+  font: 800 1.6875rem/1 var(--sign);
+}
+.main:active {
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.16);
+}
+.main:focus-visible {
+  outline-color: var(--bar);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.quiet {
+  background: var(--fill);
+  color: var(--text);
+}
+.glass {
+  background: var(--glass);
+  color: #fff;
+}
+.ink {
+  background: var(--ink);
+  color: #fff;
+}
+.plain {
+  background: var(--ground);
+  color: var(--text);
+}
+.small {
+  flex: none;
+  min-height: 46px;
+}
+.words {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  color: inherit;
+}
+
+.round {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.round:active {
+  transform: scale(0.95);
+}
+.shade {
+  background: var(--shade);
+  color: #fff;
+}
+.straw {
+  background: var(--straw);
+  color: var(--ink);
+}
+
+.file {
+  position: relative;
+}
+.file:has(:focus-visible) {
+  outline: 3px solid var(--straw);
+  outline-offset: 2px;
+}

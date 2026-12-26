@@ -1,0 +1,16 @@
+*
+!app
+!bootstrap
+!composer.json
+!composer.lock
+!config
+!database/migrations
+!docker
+!public
+!routes
+!storage
+!artisan
+bootstrap/cache/*.php
+storage/framework/**/*
+storage/logs/*
+!**/.gitignore

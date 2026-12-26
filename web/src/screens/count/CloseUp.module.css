@@ -1,0 +1,34 @@
+/* The sizes that come with the hen are parts of the longer side of this frame. */
+.closeUp {
+  --width: calc(var(--wide) * 1cqmax);
+  --height: calc(var(--high) * 1cqmax);
+  --left: clamp(100cqw - var(--width), 50cqw - var(--x) * var(--width), 0px);
+  --top: clamp(100cqh - var(--height), 50cqh - var(--y) * var(--height), 0px);
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  background: var(--night);
+}
+.picture {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--width);
+  height: var(--height);
+}
+.picture canvas {
+  width: 100%;
+  height: 100%;
+}
+.light {
+  position: absolute;
+  top: calc(var(--top) + var(--y) * var(--height));
+  left: calc(var(--left) + var(--x) * var(--width));
+  width: calc(var(--light) * 1cqmax);
+  aspect-ratio: 1;
+  border: 5px solid var(--straw);
+  border-radius: 50%;
+  box-shadow: 0 0 0 200cqmax rgb(6 20 13 / 0.6);
+  transform: translate(-50%, -50%);
+}

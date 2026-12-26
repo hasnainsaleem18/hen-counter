@@ -1,0 +1,95 @@
+.counting {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--night);
+}
+.preview {
+  flex: 1 0 200px;
+  position: relative;
+}
+.preview canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% + var(--round-sheet));
+  object-fit: cover;
+}
+.preview::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(var(--round-sheet) * -1);
+  background: rgb(6 20 13 / 0.62);
+}
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 30px max(24px, var(--right)) max(calc(var(--bottom) + 10px), 26px) max(24px, var(--left));
+  border-radius: var(--round-sheet) var(--round-sheet) 0 0;
+}
+.title {
+  font-size: min(4rem, 16vw);
+}
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  min-height: 1.6em;
+  font-size: var(--size-lead);
+}
+.far {
+  color: var(--on-green);
+}
+.track {
+  height: 16px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+.done {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--straw);
+  transition: width 0.3s linear;
+}
+.panel button {
+  flex: none;
+}
+.promise {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--on-green);
+  line-height: 1.35;
+}
+.promise svg {
+  color: var(--straw);
+}
+
+@media (orientation: landscape) and (max-height: 499px) {
+  .counting {
+    flex-direction: row;
+  }
+  .preview {
+    flex: 1 1 45%;
+  }
+  .preview canvas {
+    height: 100%;
+  }
+  .panel {
+    flex: 1 1 55%;
+    justify-content: center;
+    gap: 14px;
+    border-radius: 0;
+  }
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  .panel {
+    width: 640px;
+    margin: 0 auto;
+  }
+}
