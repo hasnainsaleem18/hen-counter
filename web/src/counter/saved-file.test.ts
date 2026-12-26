@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getFile, keepOnly } from './saved-file.ts'
+import { getFile, isSaved, keepOnly } from './saved-file.ts'
 
 const FILE = Uint8Array.from([1, 2, 3, 4, 5])
 const URL_ = '/model/hens.onnx?v=1'
@@ -38,6 +38,8 @@ describe('getting a large file', () => {
     expect(await getFile(URL_, 5, onBytes)).toEqual(FILE)
     expect(told()).toBe(5)
     expect(kept.get(full(URL_))).toEqual(FILE)
+    expect(await isSaved(URL_)).toBe(true)
+    expect(await isSaved('/other.wasm')).toBe(false)
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('No internet')))
     onBytes.mockClear()
@@ -80,6 +82,7 @@ describe('getting a large file', () => {
     answer(FILE)
     expect(await getFile(URL_, 5, onBytes)).toEqual(FILE)
     await expect(keepOnly([URL_])).resolves.toBeUndefined()
+    expect(await isSaved(URL_)).toBe(false)
   })
 })
 

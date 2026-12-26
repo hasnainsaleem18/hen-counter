@@ -16,8 +16,11 @@ class PretendWorker {
 }
 
 let workers: PretendWorker[]
-const make = () => {
+/** For each worker: may it use the graphics chip? */
+let graphics: boolean[]
+const make = (mayUseGraphics: boolean) => {
   const worker = new PretendWorker()
+  graphics.push(mayUseGraphics)
   workers.push(worker)
   return worker as unknown as Worker
 }
@@ -27,6 +30,7 @@ const close = vi.fn()
 
 beforeEach(() => {
   workers = []
+  graphics = []
   close.mockClear()
   vi.stubGlobal('createImageBitmap', async () => ({ close }))
 })
@@ -138,5 +142,87 @@ describe('asking', () => {
     await expect(detector.group([], signal())).rejects.toThrow()
     void detector.prepare()
     expect(workers).toHaveLength(2)
+  })
+})
+
+describe('when the graphics chip gets stuck', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+
+  it('gets ready with a new worker that leaves the chip alone', async () => {
+    const detector = createDetector(make)
+    const done = vi.fn()
+    void detector.prepare().then(done)
+    workers[0]!.say({ kind: 'graphics', limit: 5000 })
+    await pass(4000)
+    expect(workers).toHaveLength(1)
+    await pass(1000)
+    expect(workers[0]!.terminate).toHaveBeenCalled()
+    expect(graphics).toEqual([true, false])
+
+    // What the old one still says does not count any more.
+    workers[0]!.say({ kind: 'ready' })
+    workers[0]!.say({ kind: 'no-model', reason: 'Too late' })
+    workers[0]!.onerror!({ message: 'Too late' })
+    await pass(0)
+    expect(done).not.toHaveBeenCalled()
+    workers[1]!.say({ kind: 'ready' })
+    await pass(0)
+    expect(done).toHaveBeenCalled()
+    expect(workers).toHaveLength(2)
+  })
+
+  it('lets a slow chip take its time, each time anew', async () => {
+    const detector = createDetector(make)
+    const preparing = detector.prepare()
+    for (let i = 0; i < 5; i++) {
+      workers[0]!.say({ kind: 'graphics', limit: 5000 })
+      await pass(4000)
+      workers[0]!.say({ kind: 'graphics', limit: null })
+      await pass(60_000)
+    }
+    workers[0]!.say({ kind: 'ready' })
+    await preparing
+    expect(workers).toHaveLength(1)
+  })
+
+  it('looks at the same picture again with the new worker', async () => {
+    const { detector, worker } = await ready()
+    const finding = detector.find(picture, { size: 960 }, signal())
+    await pass(0)
+    worker.say({ kind: 'graphics', limit: 5000 })
+    await pass(5000)
+    const [again] = workers[1]!.asked
+    expect(again).toEqual({ ...worker.asked[0]!, picture: expect.anything() })
+    worker.say({ kind: 'answer', id: again!.id, answer: [{ late: true }] as never })
+    workers[1]!.say({ kind: 'ready' })
+    workers[1]!.say({ kind: 'answer', id: again!.id, answer: [] })
+    await expect(finding).resolves.toEqual([])
+  })
+
+  it('stops at once, and does not look again at a picture that nobody wants', async () => {
+    const { detector, worker } = await ready()
+    const stop = new AbortController()
+    const finding = detector.find(picture, { size: 960 }, stop.signal)
+    await pass(0)
+    worker.say({ kind: 'graphics', limit: 5000 })
+    stop.abort()
+    await expect(finding).rejects.toMatchObject({ name: 'AbortError' })
+    await pass(5000)
+    expect(workers[1]!.asked).toHaveLength(0)
+  })
+
+  it('says so when the new worker cannot start either, and does not try the chip again', async () => {
+    const { detector, worker } = await ready()
+    const finding = detector.find(picture, { size: 960 }, signal())
+    const failed = expect(finding).rejects.toThrow('No room')
+    await pass(0)
+    worker.say({ kind: 'graphics', limit: 5000 })
+    await pass(5000)
+    workers[1]!.say({ kind: 'no-model', reason: 'No room' })
+    await failed
+    void detector.prepare()
+    expect(graphics).toEqual([true, false, false])
   })
 })
