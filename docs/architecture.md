@@ -228,8 +228,6 @@ flowchart TB
 
 Today the server runs only on a laptop and in the checks, with Docker. The database on Neon exists now and is still empty: the server that will use it is not online yet. The app and the server share one web address, so the sign-in cookie never has to be opened to another site.
 
-The old site is still online from the files in the root folder. It stays until the new app was tried on real phones.
-
 ## 8. When something goes wrong
 
 | What happens | What the design does |

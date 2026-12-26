@@ -16,8 +16,6 @@ It does not keep a total of the flock, deaths, new hens or missing hens, it has 
 | Server | `api/` | Laravel 13, PostgreSQL | Accounts, sheds and the online copy of the records |
 | Training | `ml/` | Python on Kaggle | Teaches the counting model |
 
-The files in the root folder are the old site. They stay untouched and live until the new app replaces them.
-
 Rules that never bend:
 
 - Videos and pictures never leave the phone. The server only ever receives numbers, names, dates and an email address.
