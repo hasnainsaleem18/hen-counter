@@ -37,36 +37,44 @@ export function Records({ shed }: { shed: Shed }) {
     })
 
   return (
-    <section>
-      <h2>Your records</h2>
-      {status === 'expired' ? (
-        <p className={styles.state}>
-          <Icon name="person" size={26} />
-          <span>
-            <Link to="/sign-in?next=/shed">Sign in again</Link>, so that your changes can be sent.
-          </span>
-        </p>
-      ) : sync.state === 'problem' || sync.state === 'gone' ? (
-        <ProblemNotice boxed />
-      ) : (
-        <p className={styles.state} role="status">
-          <Icon name={icon} size={26} weight={2.6} className={sync.state === 'saved' ? styles.good : undefined} />
-          <span>{syncSentence(sync, now)}</span>
-        </p>
+    <>
+      {status !== 'guest' && (
+        <section>
+          <h2>Your records</h2>
+          {status === 'expired' ? (
+            <p className={styles.state}>
+              <Icon name="person" size={26} />
+              <span>
+                <Link to="/sign-in?next=/shed">Sign in again</Link>, so that your changes can be sent.
+              </span>
+            </p>
+          ) : sync.state === 'problem' || sync.state === 'gone' ? (
+            <ProblemNotice boxed />
+          ) : (
+            <p className={styles.state} role="status">
+              <Icon name={icon} size={26} weight={2.6} className={sync.state === 'saved' ? styles.good : undefined} />
+              <span>{syncSentence(sync, now)}</span>
+            </p>
+          )}
+        </section>
       )}
-      {done && <p className={styles.done}>Your records are back.</p>}
-      <Wrong>{wrong}</Wrong>
-      <div className={styles.buttons}>
-        <Button icon="download" disabled={busy} onClick={() => void download()}>
-          Download a backup
-        </Button>
-        <FileButton icon="upload" accept="application/json,.json" onFile={(file) => void open(file)}>
-          Bring back a backup
-        </FileButton>
-      </div>
+      <section>
+        <h2>Backup file</h2>
+        <p className={styles.about}>A copy of your records that you keep yourself.</p>
+        {done && <p className={styles.done}>Your records are back.</p>}
+        <Wrong>{wrong}</Wrong>
+        <div className={styles.buttons}>
+          <Button icon="download" disabled={busy} onClick={() => void download()}>
+            Download <span className="spoken">a backup</span>
+          </Button>
+          <FileButton icon="upload" accept="application/json,.json" onFile={(file) => void open(file)}>
+            Bring back <span className="spoken">a backup</span>
+          </FileButton>
+        </div>
+      </section>
       {backup && (
         <BringBackSheet shed={shed} backup={backup} onDone={() => setDone(true)} onClose={() => setBackup(null)} />
       )}
-    </section>
+    </>
   )
 }

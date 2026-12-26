@@ -65,9 +65,10 @@ export interface Today {
 
 export interface MonthDay {
   day: string
-  eggs: number
-  /** Something was saved that day. */
-  any: boolean
+  /** The last count of that day, or null when the hens were not counted. */
+  hens: number | null
+  /** null when no eggs were saved, which is not the same as 0. */
+  eggs: number | null
 }
 
 export interface Month {

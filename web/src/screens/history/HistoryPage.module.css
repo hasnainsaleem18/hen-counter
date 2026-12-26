@@ -18,6 +18,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  align-items: last baseline;
   gap: 4px 12px;
   margin-top: 14px;
   font-size: var(--size-lead);
@@ -34,6 +35,9 @@
   font-size: var(--size-lead);
 }
 .body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   padding: 20px var(--right) 14px var(--left);
 }
 @media (min-width: 900px) and (min-height: 500px) {
@@ -41,7 +45,15 @@
     padding: 30px 40px 26px;
   }
   .body {
-    width: min(100%, 860px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 48px;
+    width: min(100%, 1240px);
     padding: 34px 40px;
+  } /* The month stays in view next to a long list. */
+  .body > :first-child {
+    position: sticky;
+    top: 34px;
+    align-self: start;
   }
 }

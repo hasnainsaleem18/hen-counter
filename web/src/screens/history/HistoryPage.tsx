@@ -6,6 +6,7 @@ import { Heading } from '@/ui/Heading'
 import { Waiting } from '@/ui/Waiting'
 import { isDay, monthAfter, monthKey, monthName, monthOf, number, type YearMonth } from '@/ui/words'
 import { Calendar } from './Calendar'
+import { DayList } from './DayList'
 import styles from './HistoryPage.module.css'
 
 export function HistoryPage() {
@@ -59,6 +60,7 @@ function MonthPage({ shown, now, today, go }: MonthPageProps) {
       {month && (
         <div className={styles.body}>
           <Calendar days={month.days} today={today} />
+          <DayList days={month.days} today={today} />
         </div>
       )}
     </main>
@@ -69,7 +71,7 @@ function Sum({ month: { days, eggs, average }, isNow }: { month: Month; isNow: b
   if (eggs === 0) {
     return (
       <p className={styles.none}>
-        {days.some(({ any }) => any) ? 'No eggs saved.' : 'Nothing saved.'}{' '}
+        {days.some(({ hens }) => hens !== null) ? 'No eggs saved.' : 'Nothing saved.'}{' '}
         {isNow ? 'The eggs you add today will show here.' : 'Tap a day to add what you remember.'}
       </p>
     )

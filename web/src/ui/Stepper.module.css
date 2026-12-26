@@ -20,7 +20,7 @@
   text-align: center;
 }
 
-.small button {
+.small > button {
   width: 48px;
   height: 48px;
 }
@@ -29,19 +29,21 @@
   font-weight: 800;
   font-size: 2rem;
 }
-.middle button {
+.middle > button {
   width: 56px;
   height: 56px;
 }
 .middle .number {
+  flex: 1 0 auto;
   min-width: 70px;
   font-size: 4rem;
 }
-.large button {
+.large > button {
   width: 68px;
   height: 68px;
 }
 .large .number {
-  font-size: min(8rem, 30vw);
+  /* The last part: the room between the buttons of a sheet, shared by the digits. */
+  font-size: min(8rem, 30vw, calc((min(100vw, 480px) - 200px) / (var(--letters) * 0.5)));
   line-height: 0.9;
 }

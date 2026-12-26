@@ -28,10 +28,13 @@ export function NumberField({ label, thing, value, min = 0, onChange }: Props) {
     onChange(inside(value + by))
   }
 
+  const shown = typing ?? String(value)
+
   return (
     <Stepper
       thing={thing}
       size="large"
+      letters={Math.max(1, shown.length)}
       loud
       canLess={value > min}
       canMore={value < MOST}
@@ -42,7 +45,7 @@ export function NumberField({ label, thing, value, min = 0, onChange }: Props) {
         aria-label={label}
         inputMode="numeric"
         autoComplete="off"
-        value={typing ?? String(value)}
+        value={shown}
         onFocus={(event) => event.target.select()}
         onChange={(event) => type(event.target.value)}
         onBlur={() => setTyping(null)}

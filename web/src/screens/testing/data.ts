@@ -44,8 +44,8 @@ export const record = (more: Partial<HenRecord>): HenRecord => ({
 const emptyMonth = (year: number, month0: number): Month => ({
   days: Array.from({ length: new Date(year, month0 + 1, 0).getDate() }, (_, i) => ({
     day: `${year}-${String(month0 + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`,
-    eggs: 0,
-    any: false,
+    hens: null,
+    eggs: null,
   })),
   eggs: 0,
   average: 0,
@@ -54,8 +54,9 @@ const emptyMonth = (year: number, month0: number): Month => ({
 const thisMonth: Month = {
   days: emptyMonth(2026, 11).days.map((day, i) => ({
     ...day,
-    eggs: december[i] ?? 0,
-    any: i < december.length,
+    // The hens are counted on two days: today and yesterday.
+    hens: i === 24 || i === 25 ? 58 : null,
+    eggs: december[i] ?? null,
   })),
   eggs: december.reduce((a, b) => a + b, 0),
   average: 40,

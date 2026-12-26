@@ -27,6 +27,11 @@
 .day b {
   font-size: var(--size-body);
 }
+/* A thousand eggs still fit in a day. */
+.day .long {
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
 .any {
   border: 0;
   background: var(--day);

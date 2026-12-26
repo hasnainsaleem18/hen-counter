@@ -12,7 +12,10 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  touch-action: manipulation;
+}
+.button:active,
+.round:active {
+  opacity: 1;
 }
 .button:active {
   transform: translateY(1px);
@@ -78,7 +81,6 @@
   border: 0;
   border-radius: 50%;
   cursor: pointer;
-  touch-action: manipulation;
 }
 .round:active {
   transform: scale(0.95);

@@ -9,6 +9,9 @@
 .good {
   color: var(--number);
 }
+.about {
+  margin: 6px 0 14px;
+}
 .done {
   padding-bottom: 10px;
   color: var(--number);
