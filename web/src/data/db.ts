@@ -1,9 +1,18 @@
 import Dexie, { type Table } from 'dexie'
 import type { HenRecord, Shed, Snapshot, User } from './types.ts'
 
+/** One time that the online database was brought back from a backup. */
+export interface Restore {
+  id: string
+  /** The `rev` that the shed had in the backup. */
+  rev: number
+}
+
 export interface StoredShed extends Shed {
   /** The highest `rev` this phone has seen. */
   cursor: number
+  /** The restores behind what this phone has seen, oldest first. Missing: none. */
+  restores?: Restore[]
   /** Everything the server had was received at least once, so the numbers can be shown. */
   ready: boolean
   /** Made on this phone without an account. */

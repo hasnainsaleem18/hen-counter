@@ -25,11 +25,12 @@ test('a first change comes back as a record', function () {
         ]],
         'cursor' => 1,
         'more' => false,
+        'restores' => [],
     ]);
 });
 
 test('an empty shed has nothing to say', function () {
-    sync($this->shed)->assertExactJson(['applied' => [], 'refused' => [], 'records' => [], 'cursor' => 0, 'more' => false]);
+    sync($this->shed)->assertExactJson(['applied' => [], 'refused' => [], 'records' => [], 'cursor' => 0, 'more' => false, 'restores' => []]);
 });
 
 test('sending the same batch twice has the effect of sending it once', function () {

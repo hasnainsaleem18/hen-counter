@@ -153,6 +153,7 @@ describe('the calls', () => {
       records: [{ id: 'r1', shedId: 's1', ...data, deleted: false, rev: 7 }],
       cursor: 7,
       more: false,
+      restores: [],
     })
   })
 })

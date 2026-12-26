@@ -9,4 +9,5 @@ Newest first. Versions follow [semantic versioning](https://semver.org).
 - A backup file of the old site can be brought into the new app
 - The files of the old site are gone from this repository
 - When the app or the server breaks, we get an email. It never says who it happened to
+- After the online database is brought back from a backup, every phone sends what the backup did not have
 - Forms and guides for how we work
