@@ -1,0 +1,84 @@
+# Hen counter: the server
+
+It keeps the accounts, the sheds, the people in them, and the shared copy of the records. It never gets pictures or
+videos. What it answers to which call is written in [`docs/contract.md`](../docs/contract.md).
+
+Made with Laravel 13, PHP 8.4, PostgreSQL 17 and FrankenPHP. You only need Docker.
+
+## Run it
+
+From the folder above this one:
+
+    docker compose up
+
+The first time takes a few minutes. Then open http://localhost:8000/api/health. It should say `{"ok":true}`.
+Changed code works at once. To start again with an empty database: `docker compose down --volumes`.
+
+Emails are not sent on a laptop. They are written to the log: `docker compose logs api`.
+
+## Test it
+
+While it runs:
+
+    docker compose exec api composer check
+
+This checks the style (Pint), the types (Larastan) and runs the tests (Pest). Only the tests:
+`docker compose exec api vendor/bin/pest`. To correct the style: `docker compose exec api vendor/bin/pint`.
+
+The tests use their own database, `hen_counter_test`, never the one you work with. Those in `tests/Live` talk to a
+running server, to see what happens when two requests arrive at the same moment.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `routes/api.php` | Every address, and who may use it |
+| `app/Actions` | The three things that need care: sync, making a shed, accepting an invite |
+| `app/Sync` | What a change is, and how a batch of them is worked out |
+| `app/Policies` | What a person may do in a shed |
+| `database/migrations` | The tables, with the rules of the contract as database checks |
+| `docker` | Settings of the web server and PHP |
+
+## Put it online
+
+`Dockerfile` makes an image that runs anywhere, also with a disk it cannot write to. It listens on the port in `PORT`,
+or on 80.
+
+1. Make a key, once: `docker compose exec api php artisan key:generate --show`. Whoever changes it later signs
+   everybody out.
+2. Set the variables below.
+3. Update the tables **before** the new version gets visitors. The server never does this by itself:
+
+       docker build -t hen-counter-api api
+       docker run --rm -e DB_URL='postgresql://...' hen-counter-api php artisan migrate --force
+
+   With Neon, use the direct address here (without `-pooler`).
+4. Release, then open `/api/health`.
+
+To go back, release the version before. So a change to the tables must also work with the version before it: add
+first, remove in a later release.
+
+The server believes the visitor's address that the platform sends along, because the limits on tries need it. So it
+must only be reachable through the platform, never directly.
+
+### Variables
+
+| Name | Value |
+|---|---|
+| `APP_KEY` | The key from step 1. Secret. |
+| `DB_URL` | The address of the database. With Neon: the pooled one (with `-pooler`), ending in `?sslmode=require`. Secret. |
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false` |
+| `APP_URL` | The address of the web app, like `https://hens.example.com`. Links in emails start with it. |
+| `LOG_CHANNEL` | `stderr` |
+| `SESSION_DRIVER`, `CACHE_STORE` | `database` |
+| `QUEUE_CONNECTION` | `sync` |
+| `PORT` | Optional. `8080` is the safe choice where a program may not use low ports. |
+
+Only when it should send emails for forgotten passwords. Without `MAIL_MAILER` the app does not offer it:
+
+| Name | Value |
+|---|---|
+| `MAIL_MAILER` | `smtp`. Never `log` online: the links would be in the log. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | From the email service |
+| `MAIL_FROM_ADDRESS` | The sender, like `hello@example.com` |
