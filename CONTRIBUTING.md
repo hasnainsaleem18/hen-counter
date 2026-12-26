@@ -1,5 +1,7 @@
 # How we work
 
+Please be kind: read the [code of conduct](CODE_OF_CONDUCT.md).
+
 Every change follows the same steps, however small.
 
 1. **Issue.** Write what we want and how we will know it is done.
@@ -7,7 +9,7 @@ Every change follows the same steps, however small.
 3. **Build.** Write the test with the code. Make small commits.
 4. **Pull request.** Open it into `develop` and fill in the form.
 5. **Checks and review.** Fix what they find.
-6. **Merge.** Then delete the branch.
+6. **Merge.** Press the button from the table below. The branch can stay.
 
 Nobody pushes straight to `main` or `develop`. GitHub stops it.
 
@@ -27,6 +29,13 @@ A change to the live site itself, or to the forms in `.github/`, goes into `main
 ## Pull request titles
 
 Start with the kind of change, then say what it does: `feat: undo a wrong count`, `fix: camera stays on after stop`. The kinds are `feat`, `fix`, `docs`, `test` and `chore`.
+
+## Which merge button
+
+| Merging | Button |
+|---|---|
+| A branch into `develop` or `main` | **Squash and merge** |
+| `develop` into `main`, or `main` into `develop` | **Create a merge commit** |
 
 ## Never put these in the repository
 

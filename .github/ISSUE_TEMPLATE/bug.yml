@@ -30,7 +30,7 @@ body:
     id: part
     attributes:
       label: Which part?
-      options: [Counting, Records, Screens, Accounts and sharing, Something else]
+      options: [Counting hens, Counting eggs, Saved counts, Screens, Something else]
     validations:
       required: true
   - type: input
