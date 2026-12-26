@@ -9,6 +9,6 @@ export default ts.config(
   ...ts.configs.recommended,
   hooks.configs.flat.recommended,
   { languageOptions: { globals: { ...globals.browser } } },
-  { files: ['scripts/**', '*.config.*', 'e2e/**'], languageOptions: { globals: { ...globals.node } } },
+  { files: ['scripts/**', '*.config.*', 'e2e/**', 'e2e-server/**'], languageOptions: { globals: { ...globals.node } } },
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }], eqeqeq: 'error' } },
 )
