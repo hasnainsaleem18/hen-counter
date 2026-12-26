@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\Role;
 use App\Models\Shed;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -15,17 +14,13 @@ class ShedFactory extends Factory
     {
         return [
             'id' => (string) Str::uuid(),
+            'user_id' => User::factory(),
             'name' => fake()->randomElement(['Back shed', 'Big shed', 'Garden shed']),
         ];
     }
 
     public function ownedBy(User $owner): static
     {
-        return $this->with($owner, Role::Owner);
-    }
-
-    public function with(User $person, Role $role): static
-    {
-        return $this->hasAttached($person, ['role' => $role], 'people');
+        return $this->state(['user_id' => $owner->id]);
     }
 }

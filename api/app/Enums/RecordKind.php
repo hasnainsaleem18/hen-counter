@@ -4,11 +4,7 @@ namespace App\Enums;
 
 enum RecordKind: string
 {
-    case Start = 'start';
-    case New = 'new';
-    case Died = 'died';
     case Count = 'count';
-    case Found = 'found';
     case Eggs = 'eggs';
 
     private const int MOST = 100_000;
@@ -16,8 +12,7 @@ enum RecordKind: string
     public function allows(int $n): bool
     {
         $least = match ($this) {
-            self::Start, self::Count => 0,
-            self::New, self::Died, self::Found => 1,
+            self::Count => 0,
             self::Eggs => -self::MOST,
         };
 

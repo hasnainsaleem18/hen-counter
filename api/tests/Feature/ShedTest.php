@@ -1,8 +1,8 @@
 <?php
 
-use App\Enums\Role;
 use App\Models\Shed;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
@@ -19,7 +19,7 @@ test('a new shed keeps the id the phone gave it', function () {
 
     postJson('/api/sheds', ['id' => $id, 'name' => ' Back shed '])
         ->assertCreated()
-        ->assertExactJson(['shed' => ['id' => $id, 'name' => 'Back shed', 'role' => 'owner', 'people' => 1]]);
+        ->assertExactJson(['shed' => ['id' => $id, 'name' => 'Back shed']]);
 });
 
 test('sending the same shed twice makes one shed', function () {
@@ -28,7 +28,7 @@ test('sending the same shed twice makes one shed', function () {
 
     postJson('/api/sheds', ['id' => $id, 'name' => 'Another name'])
         ->assertOk()
-        ->assertExactJson(['shed' => ['id' => $id, 'name' => 'Back shed', 'role' => 'owner', 'people' => 1]]);
+        ->assertExactJson(['shed' => ['id' => $id, 'name' => 'Back shed']]);
 
     expect(Shed::count())->toBe(1);
 });
@@ -39,13 +39,6 @@ test('the id of a shed of somebody else does not exist', function () {
     postJson('/api/sheds', ['id' => $other->id, 'name' => 'Mine now'])->assertNotFound()->assertExactJson(['message' => 'Not found.']);
 
     expect($other->refresh()->name)->not->toBe('Mine now')->and($this->sara->sheds()->count())->toBe(0);
-});
-
-test('a member who sends the id again gets the shed as it is', function () {
-    $shed = Shed::factory()->ownedBy(User::factory()->create())->with($this->sara, Role::Viewer)->create();
-
-    postJson('/api/sheds', ['id' => $shed->id, 'name' => 'Mine now'])
-        ->assertOk()->assertJsonPath('shed.role', 'viewer')->assertJsonPath('shed.name', $shed->name);
 });
 
 test('what a shed needs', function (array $body, string $field) {
@@ -59,21 +52,13 @@ test('what a shed needs', function (array $body, string $field) {
     'a very long name' => [['id' => '0198f3a4-0000-7000-8000-000000000001', 'name' => str_repeat('a', 101)], 'name'],
 ]);
 
-test('renaming', function (Role $role, int $status) {
-    $shed = $role === Role::Owner
-        ? shedOf($this->sara)
-        : Shed::factory()->ownedBy(User::factory()->create())->with($this->sara, $role)->create();
-    $old = $shed->name;
+test('renaming', function () {
+    $shed = shedOf($this->sara);
 
-    $answer = patchJson("/api/sheds/{$shed->id}", ['name' => 'New name'])->assertStatus($status);
-
-    if ($status === 200) {
-        $answer->assertExactJson(['shed' => [
-            'id' => $shed->id, 'name' => 'New name', 'role' => $role->value, 'people' => $role === Role::Owner ? 1 : 2,
-        ]]);
-    }
-    expect($shed->refresh()->name)->toBe($status === 200 ? 'New name' : $old);
-})->with([[Role::Owner, 200], [Role::Editor, 200], [Role::Viewer, 403]]);
+    patchJson("/api/sheds/{$shed->id}", ['name' => 'New name'])
+        ->assertOk()->assertExactJson(['shed' => ['id' => $shed->id, 'name' => 'New name']]);
+    expect($shed->refresh()->name)->toBe('New name');
+});
 
 test('a name cannot become empty', function () {
     $shed = shedOf($this->sara);
@@ -82,8 +67,8 @@ test('a name cannot become empty', function () {
 });
 
 test('for a stranger a shed looks exactly like no shed', function (string $method, string $rest, array $body) {
-    $shed = shedOf($owner = User::factory()->create());
-    $rest = str_replace('{owner}', $owner->id, $rest);
+    $shed = shedOf(User::factory()->create())->refresh();
+    $before = $shed->only('name', 'rev', 'user_id');
 
     $theirs = $this->json($method, "/api/sheds/{$shed->id}{$rest}", $body)->assertNotFound();
     $none = $this->json($method, '/api/sheds/'.Str::uuid().$rest, $body)->assertNotFound();
@@ -91,15 +76,13 @@ test('for a stranger a shed looks exactly like no shed', function (string $metho
 
     expect($theirs->json())->toBe(['message' => 'Not found.'])
         ->and($none->json())->toBe($theirs->json())
-        ->and($notAnId->json())->toBe($theirs->json());
+        ->and($notAnId->json())->toBe($theirs->json())
+        ->and($shed->refresh()->only('name', 'rev', 'user_id'))->toBe($before)
+        ->and(DB::table('changes')->count())->toBe(0);
 })->with([
     ['PATCH', '', ['name' => 'Mine']],
     ['PATCH', '', []],
     ['POST', '/sync', ['cursor' => 0, 'changes' => []]],
+    ['POST', '/sync', ['cursor' => 0, 'changes' => [put()]]],
     ['POST', '/sync', []],
-    ['GET', '/people', []],
-    ['PATCH', '/people/{owner}', ['role' => 'viewer']],
-    ['DELETE', '/people/{owner}', []],
-    ['POST', '/invites', ['role' => 'editor']],
-    ['POST', '/invites', []],
 ]);

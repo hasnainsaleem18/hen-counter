@@ -55,11 +55,6 @@ test('signed out is 401 in JSON, also when the caller did not ask for JSON', fun
     ['POST', '/api/sheds'],
     ['PATCH', '/api/sheds/0198f3a4-0000-7000-8000-000000000001'],
     ['POST', '/api/sheds/0198f3a4-0000-7000-8000-000000000001/sync'],
-    ['GET', '/api/sheds/0198f3a4-0000-7000-8000-000000000001/people'],
-    ['PATCH', '/api/sheds/0198f3a4-0000-7000-8000-000000000001/people/0198f3a4-0000-7000-8000-000000000002'],
-    ['DELETE', '/api/sheds/0198f3a4-0000-7000-8000-000000000001/people/0198f3a4-0000-7000-8000-000000000002'],
-    ['POST', '/api/sheds/0198f3a4-0000-7000-8000-000000000001/invites'],
-    ['POST', '/api/invites/some-token/accept'],
 ]);
 
 test('a made-up sign-in token is not a way in', function () {

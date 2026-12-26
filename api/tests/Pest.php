@@ -53,7 +53,6 @@ function put(?array $data = null, array $over = []): array
         'record' => (string) Str::uuid(),
         'action' => 'put',
         'at' => 1_798_291_076_000,
-        'undoes' => null,
         'data' => $data ?? eggs(),
     ], ...$over];
 }

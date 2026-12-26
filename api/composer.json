@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "hen-counter/api",
     "type": "project",
-    "description": "The server of the Hen counter: accounts, sheds, people and the shared copy of the records.",
+    "description": "The server of the Hen counter: accounts, sheds and the online copy of the records.",
     "license": "AGPL-3.0-only",
     "require": {
         "php": "^8.4",

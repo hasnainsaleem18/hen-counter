@@ -1,7 +1,5 @@
 <?php
 
-use App\Enums\Role;
-use App\Models\Invite;
 use App\Models\Shed;
 use App\Models\User;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -15,12 +13,11 @@ use Tests\Support\Browser;
  * Two requests at the same moment, each with its own connection to the database. To be sure that they really meet, this
  * test first takes the lock they need, waits until all of them stand in line for it, and then lets go.
  *
- * @param  Closure(): mixed  $hold  takes the lock
+ * @param  Closure(): mixed  $hold  takes the lock, and leaves no trace
  * @param  list<Closure(): PromiseInterface>  $requests
- * @param  (Closure(): mixed)|null  $meanwhile  runs while they stand in line and is saved; without it the lock leaves no trace
  * @return list<ResponseInterface>
  */
-function atTheSameMoment(Closure $hold, array $requests, ?Closure $meanwhile = null): array
+function atTheSameMoment(Closure $hold, array $requests): array
 {
     DB::beginTransaction();
     $hold();
@@ -33,12 +30,7 @@ function atTheSameMoment(Closure $hold, array $requests, ?Closure $meanwhile = n
     } while ($waiting < count($requests) && microtime(true) < $giveUp);
     expect($waiting)->toBe(count($requests));
 
-    if ($meanwhile === null) {
-        DB::rollBack();
-    } else {
-        $meanwhile();
-        DB::commit();
-    }
+    DB::rollBack();
 
     return array_values(Utils::all($answers)->wait());
 }
@@ -68,30 +60,14 @@ test('the same batch twice', function () {
 });
 
 test('two phones that each add eggs', function () {
-    $ali = User::factory()->create();
-    $this->shed->people()->attach($ali, ['role' => Role::Editor]);
-
     $answers = atTheSameMoment($this->lockShed, [
         ($this->sync)(Browser::of($this->sara), [put(eggs(2)), put(eggs(1))]),
-        ($this->sync)(Browser::of($ali), [put(eggs(5)), put(eggs(4))]),
+        ($this->sync)(Browser::of($this->sara), [put(eggs(5)), put(eggs(4))]),
     ]);
 
     expect(array_map(fn ($answer) => count(Browser::json($answer)['applied']), $answers))->toBe([2, 2])
         ->and(DB::table('records')->sum('n'))->toEqual(12)
         ->and(DB::table('changes')->orderBy('rev')->pluck('rev')->all())->toBe([1, 2, 3, 4]);
-});
-
-test('somebody who is removed while their changes stand in line writes nothing', function () {
-    $ali = User::factory()->create();
-    $this->shed->people()->attach($ali, ['role' => Role::Editor]);
-
-    [$answer] = atTheSameMoment(
-        $this->lockShed,
-        [($this->sync)(Browser::of($ali), [put(eggs(5))])],
-        meanwhile: fn () => $this->shed->people()->detach($ali),
-    );
-
-    expect($answer->getStatusCode())->toBe(404)->and(DB::table('changes')->count())->toBe(0);
 });
 
 test('the same new shed twice', function () {
@@ -107,6 +83,23 @@ test('the same new shed twice', function () {
         ->and($this->sara->sheds()->count())->toBe(2);
 });
 
+test('two people with the same new shed id', function () {
+    $id = (string) Str::uuid();
+    $send = function (User $user) use ($id): Closure {
+        $browser = Browser::of($user);
+
+        return fn () => $browser->send('POST', '/api/sheds', ['id' => $id, 'name' => 'New shed']);
+    };
+
+    $answers = atTheSameMoment(
+        fn () => Shed::factory()->create(['id' => $id]),
+        [$send($this->sara), $send(User::factory()->create())],
+    );
+
+    expect(array_map(fn ($answer) => $answer->getStatusCode(), $answers))->toEqualCanonicalizing([201, 404])
+        ->and(Shed::whereKey($id)->count())->toBe(1);
+});
+
 test('the same new account twice', function () {
     $account = ['name' => 'Ali', 'email' => 'ali@example.com', 'password' => 'brown hens'];
     $send = function () use ($account) {
@@ -120,36 +113,4 @@ test('the same new account twice', function () {
 
     expect(array_map(fn ($answer) => $answer->getStatusCode(), $answers))->toEqualCanonicalizing([201, 422])
         ->and(User::where('email', 'ali@example.com')->count())->toBe(1);
-});
-
-test('two people open the same invite', function () {
-    $guests = User::factory()->count(2)->create();
-    Invite::factory()->for($this->shed)->for($this->sara, 'inviter')->token('the-token')->create();
-
-    $answers = atTheSameMoment(
-        fn () => Invite::lockForUpdate()->get(),
-        $guests->map(fn (User $guest) => Browser::of($guest))
-            ->map(fn (Browser $browser) => fn () => $browser->send('POST', '/api/invites/the-token/accept'))->all(),
-    );
-
-    expect(array_map(fn ($answer) => $answer->getStatusCode(), $answers))->toEqualCanonicalizing([200, 404])
-        ->and($this->shed->people()->count())->toBe(2);
-});
-
-test('one person opens two invites', function () {
-    $guest = User::factory()->create();
-    foreach (['first', 'second'] as $token) {
-        Invite::factory()->for($this->shed)->for($this->sara, 'inviter')->token($token)->create();
-    }
-    $browser = Browser::of($guest);
-    $accept = fn (string $token) => fn () => $browser->send('POST', "/api/invites/{$token}/accept");
-
-    $answers = atTheSameMoment(
-        fn () => $this->shed->people()->attach($guest, ['role' => Role::Editor]),
-        [$accept('first'), $accept('second')],
-    );
-
-    expect(array_map(fn ($answer) => $answer->getStatusCode(), $answers))->toBe([200, 200])
-        ->and($this->shed->people()->count())->toBe(2)
-        ->and(Invite::whereNull('used_at')->count())->toBe(1);
 });

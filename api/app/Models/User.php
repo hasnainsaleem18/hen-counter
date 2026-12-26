@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
@@ -18,7 +18,6 @@ use SensitiveParameter;
  * @property string $name
  * @property string $email
  * @property string $password
- * @property-read Membership $membership Only when the person was reached through a shed.
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password'])]
@@ -36,21 +35,10 @@ class User extends Authenticatable
         return ['password' => 'hashed'];
     }
 
-    /**
-     * The sheds this person can open, each with the person's role and how many people it has.
-     *
-     * @return BelongsToMany<Shed, $this, Membership, 'membership'>
-     */
-    public function sheds(): BelongsToMany
+    /** @return HasMany<Shed, $this> the oldest first */
+    public function sheds(): HasMany
     {
-        return $this->belongsToMany(Shed::class)
-            ->using(Membership::class)
-            ->as('membership')
-            ->withPivot('role')
-            ->withTimestamps()
-            ->withCount('people')
-            ->orderByPivot('created_at')
-            ->orderBy('sheds.id');
+        return $this->hasMany(Shed::class)->orderBy('created_at')->orderBy('id');
     }
 
     public function sendPasswordResetNotification(#[SensitiveParameter] $token): void

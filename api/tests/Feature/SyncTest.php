@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -9,24 +8,20 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
-    $this->sara = User::factory()->create(['name' => 'Sara']);
+    $this->sara = User::factory()->create();
     $this->shed = shedOf($this->sara);
     actingAs($this->sara);
 });
 
-test('a first change comes back as a record and a log line', function () {
-    $change = put(eggs(2), ['at' => 1_798_291_077_000]);
+test('a first change comes back as a record', function () {
+    $change = put(eggs(2));
 
     sync($this->shed, [$change])->assertOk()->assertExactJson([
         'applied' => [$change['id']],
         'refused' => [],
         'records' => [[
             'id' => $change['record'], 'kind' => 'eggs', 'n' => 2, 'by_hand' => 0, 'day' => '2026-12-26', 'at' => 1_798_291_076_000,
-            'by' => $this->sara->id, 'by_name' => 'Sara', 'deleted' => false, 'rev' => 1,
-        ]],
-        'log' => [[
-            'id' => $change['id'], 'record' => $change['record'], 'action' => 'add', 'before' => null, 'after' => eggs(2),
-            'undoes' => null, 'by' => $this->sara->id, 'by_name' => 'Sara', 'at' => 1_798_291_077_000, 'rev' => 1,
+            'deleted' => false, 'rev' => 1,
         ]],
         'cursor' => 1,
         'more' => false,
@@ -34,7 +29,7 @@ test('a first change comes back as a record and a log line', function () {
 });
 
 test('an empty shed has nothing to say', function () {
-    sync($this->shed)->assertExactJson(['applied' => [], 'refused' => [], 'records' => [], 'log' => [], 'cursor' => 0, 'more' => false]);
+    sync($this->shed)->assertExactJson(['applied' => [], 'refused' => [], 'records' => [], 'cursor' => 0, 'more' => false]);
 });
 
 test('sending the same batch twice has the effect of sending it once', function () {
@@ -51,7 +46,7 @@ test('sending the same batch twice has the effect of sending it once', function 
 test('the same change twice in one batch counts once', function () {
     $change = put(eggs(2));
 
-    sync($this->shed, [$change, $change])->assertJsonPath('applied', [$change['id']])->assertJsonPath('cursor', 1)->assertJsonCount(1, 'log');
+    sync($this->shed, [$change, $change])->assertJsonPath('applied', [$change['id']])->assertJsonPath('cursor', 1);
 });
 
 test('a change id that was used before changes nothing, whatever it says now', function () {
@@ -72,17 +67,14 @@ test('capitals in an id do not make it another id', function () {
     sync($this->shed, [$shouted])->assertJsonPath('applied', [$shouted['id']])->assertJsonPath('cursor', 1);
 });
 
-test('editing keeps the record and logs what it was', function () {
+test('editing keeps the record and gives it a new rev', function () {
     $first = put(eggs(2));
     $edit = put(eggs(7, ['day' => '2026-12-25']), ['record' => $first['record']]);
     sync($this->shed, [$first]);
 
-    $answer = sync($this->shed, [$edit], cursor: 1)->assertJsonCount(1, 'records')->assertJsonCount(1, 'log');
+    $answer = sync($this->shed, [$edit], cursor: 1)->assertJsonCount(1, 'records');
 
-    expect($answer->json('records.0'))->toMatchArray(['id' => $first['record'], 'n' => 7, 'day' => '2026-12-25', 'rev' => 2])
-        ->and($answer->json('log.0'))->toMatchArray(['action' => 'edit', 'rev' => 2])
-        ->and($answer->json('log.0.before'))->toEqual(eggs(2))
-        ->and($answer->json('log.0.after'))->toEqual(eggs(7, ['day' => '2026-12-25']));
+    expect($answer->json('records.0'))->toMatchArray(['id' => $first['record'], 'n' => 7, 'day' => '2026-12-25', 'rev' => 2]);
 });
 
 test('one record changed three times in one batch', function () {
@@ -93,41 +85,31 @@ test('one record changed three times in one batch', function () {
     $answer = sync($this->shed, [$first, $second, $third])->assertJsonPath('cursor', 3)->assertJsonCount(1, 'records');
 
     expect($answer->json('records.0'))->toMatchArray(['n' => 2, 'deleted' => true, 'rev' => 3])
-        ->and($answer->json('log.*.action'))->toBe(['add', 'edit', 'delete'])
-        ->and($answer->json('log.*.rev'))->toBe([1, 2, 3])
-        ->and($answer->json('log.*.before.n'))->toBe([null, 1, 2])
-        ->and($answer->json('log.*.after.n'))->toBe([1, 2, null]);
+        ->and(DB::table('changes')->orderBy('rev')->pluck('id')->all())->toBe([$first['id'], $second['id'], $third['id']]);
 });
 
-test('deleting, and undoing the delete', function () {
+test('deleting, and bringing back', function () {
     $add = put(eggs(2));
-    $delete = del($add['record']);
-    $undo = put(eggs(2), ['record' => $add['record'], 'undoes' => $delete['id']]);
 
-    $deleted = sync($this->shed, [$add, $delete])->json();
-    expect($deleted['records'][0])->toMatchArray(['deleted' => true, 'n' => 2, 'kind' => 'eggs'])
-        ->and($deleted['log'][1])->toMatchArray(['action' => 'delete', 'after' => null])
-        ->and($deleted['log'][1]['before'])->toEqual(eggs(2));
+    $deleted = sync($this->shed, [$add, del($add['record'])]);
+    expect($deleted->json('records.0'))->toMatchArray([...eggs(2), 'deleted' => true, 'rev' => 2]);
 
-    $back = sync($this->shed, [$undo], cursor: 2)->json();
-    expect($back['records'][0])->toMatchArray(['deleted' => false, 'n' => 2, 'rev' => 3])
-        ->and($back['log'][0])->toMatchArray(['action' => 'add', 'before' => null, 'undoes' => $delete['id']])
-        ->and($back['log'][0]['after'])->toEqual(eggs(2));
+    $back = sync($this->shed, [put(eggs(3), ['record' => $add['record']])], cursor: 2);
+    expect($back->json('records.0'))->toMatchArray([...eggs(3), 'deleted' => false, 'rev' => 3]);
 });
 
-test('two phones that delete the same record are both in the log', function () {
+test('two phones that delete the same record are both told that it worked', function () {
     $add = put(eggs(2));
 
-    $answer = sync($this->shed, [$add, del($add['record']), del($add['record'])]);
-
-    expect($answer->json('log.*.action'))->toBe(['add', 'delete', 'delete'])
-        ->and($answer->json('log.2.before'))->toEqual(eggs(2))
-        ->and($answer->json('records.0.deleted'))->toBeTrue();
+    sync($this->shed, [$add, $one = del($add['record']), $two = del($add['record'])])
+        ->assertJsonPath('applied', [$add['id'], $one['id'], $two['id']])
+        ->assertJsonPath('records.0.deleted', true)
+        ->assertJsonPath('records.0.rev', 3);
 });
 
 test('the kind of a record never changes, also not after a delete', function () {
     $eggs = put(eggs(2));
-    $wrong = fn () => put(eggs(2, ['kind' => 'new']), ['record' => $eggs['record']]);
+    $wrong = fn () => put(eggs(2, ['kind' => 'count']), ['record' => $eggs['record']]);
 
     sync($this->shed, [$eggs, $before = $wrong(), del($eggs['record']), $after = $wrong()])
         ->assertJsonPath('refused', [
@@ -162,8 +144,7 @@ test('a refused change can be sent again when it is right', function () {
 test('numbers inside the limits', function (string $kind, int $n, int $byHand = 0) {
     sync($this->shed, [put(eggs($n, ['kind' => $kind, 'by_hand' => $byHand]))])->assertJsonCount(1, 'applied')->assertJsonPath('records.0.n', $n);
 })->with([
-    ['start', 0], ['start', 100_000], ['new', 1], ['new', 100_000], ['died', 1], ['died', 100_000],
-    ['count', 0], ['count', 100_000], ['count', 58, 58], ['found', 1], ['found', 100_000], ['eggs', -100_000], ['eggs', 0], ['eggs', 100_000],
+    ['count', 0], ['count', 100_000], ['count', 58, 58], ['eggs', -100_000], ['eggs', 0], ['eggs', 100_000],
 ]);
 
 test('content that breaks a rule is refused', function (array $data) {
@@ -173,12 +154,12 @@ test('content that breaks a rule is refused', function (array $data) {
         ->assertJsonPath('refused', [['id' => $change['id'], 'reason' => 'invalid']])
         ->assertJsonPath('cursor', 0);
 })->with([
-    'start below 0' => [['kind' => 'start', 'n' => -1]],
-    'start too large' => [['kind' => 'start', 'n' => 100_001]],
-    'no new hens' => [['kind' => 'new', 'n' => 0]],
-    'no dead hens' => [['kind' => 'died', 'n' => 0]],
-    'no found hens' => [['kind' => 'found', 'n' => 0]],
+    'hens at the beginning, from an old app' => [['kind' => 'start']],
+    'new hens, from an old app' => [['kind' => 'new']],
+    'dead hens, from an old app' => [['kind' => 'died']],
+    'found hens, from an old app' => [['kind' => 'found']],
     'count below 0' => [['kind' => 'count', 'n' => -1]],
+    'count too large' => [['kind' => 'count', 'n' => 100_001]],
     'eggs too few' => [['n' => -100_001]],
     'a huge number' => [['n' => PHP_INT_MAX]],
     'half an egg' => [['n' => 1.5]],
@@ -210,7 +191,6 @@ test('a change that is not a change is refused', function (array $over) {
     'put without content' => [['data' => null]],
     'content that is not a list of fields' => [['data' => 'eggs']],
     'delete with content' => [['action' => 'delete']],
-    'undoes something that is not an id' => [['undoes' => 'yesterday']],
     'no time' => [['at' => null]],
     'time below 0' => [['at' => -1]],
 ]);
@@ -270,13 +250,13 @@ test('the answer holds 500 revs and says when there is more', function () {
         sync($this->shed, array_map(fn () => put(eggs(1)), range(1, 200)));
     }
 
-    $first = sync($this->shed)->assertJsonPath('cursor', 500)->assertJsonPath('more', true)->assertJsonCount(500, 'records')->assertJsonCount(500, 'log');
-    $second = sync($this->shed, cursor: 500)->assertJsonPath('cursor', 600)->assertJsonPath('more', false)->assertJsonCount(100, 'records')->assertJsonCount(100, 'log');
+    $first = sync($this->shed)->assertJsonPath('cursor', 500)->assertJsonPath('more', true)->assertJsonCount(500, 'records');
+    $second = sync($this->shed, cursor: 500)->assertJsonPath('cursor', 600)->assertJsonPath('more', false)->assertJsonCount(100, 'records');
 
     $ids = [...$first->json('records.*.id'), ...$second->json('records.*.id')];
     expect(array_unique($ids))->toHaveCount(600)
-        ->and($second->json('log.0.rev'))->toBe(501);
-    sync($this->shed, cursor: 600)->assertJsonPath('more', false)->assertJsonCount(0, 'log');
+        ->and($second->json('records.0.rev'))->toBe(501);
+    sync($this->shed, cursor: 600)->assertJsonPath('more', false)->assertJsonCount(0, 'records');
 });
 
 test('exactly 500 is not more', function () {
@@ -303,86 +283,33 @@ test('a record that changed later comes with the later page', function () {
 test('a phone that is ahead of the server gets everything again', function () {
     sync($this->shed, [put(eggs(1)), put(eggs(2))]);
 
-    sync($this->shed, cursor: 900)->assertJsonPath('cursor', 2)->assertJsonCount(2, 'records')->assertJsonCount(2, 'log');
+    sync($this->shed, cursor: 900)->assertJsonPath('cursor', 2)->assertJsonCount(2, 'records');
 });
 
 test('a phone that is ahead gets everything again, also when its own changes catch up with it', function () {
     sync($this->shed, [put(eggs(1)), put(eggs(2))]);
 
-    sync($this->shed, [put(eggs(3)), put(eggs(4))], cursor: 3)->assertJsonPath('cursor', 4)->assertJsonCount(4, 'records')->assertJsonCount(4, 'log');
-});
-
-test('an editor writes, under their own name', function () {
-    $ali = User::factory()->create(['name' => 'Ali']);
-    $this->shed->people()->attach($ali, ['role' => Role::Editor]);
-    $add = put(eggs(2));
-    sync($this->shed, [$add]);
-
-    actingAs($ali);
-    $answer = sync($this->shed, [put(eggs(3), ['record' => $add['record']])]);
-
-    expect($answer->json('records.0'))->toMatchArray(['by' => $ali->id, 'by_name' => 'Ali'])
-        ->and($answer->json('log.*.by_name'))->toBe(['Sara', 'Ali']);
-});
-
-test('a viewer sees everything and changes nothing', function () {
-    $add = put(eggs(2));
-    sync($this->shed, [$add]);
-    $viewer = User::factory()->create();
-    $this->shed->people()->attach($viewer, ['role' => Role::Viewer]);
-
-    actingAs($viewer);
-    $tries = [put(eggs(3)), del($add['record']), put(eggs(100_001))];
-    sync($this->shed, $tries)
-        ->assertOk()
-        ->assertJsonPath('applied', [])
-        ->assertJsonPath('refused', array_map(fn (array $change) => ['id' => $change['id'], 'reason' => 'not_allowed'], $tries))
-        ->assertJsonPath('cursor', 1)
-        ->assertJsonCount(1, 'records');
-});
-
-test('an editor who became a viewer still hears that an earlier change arrived', function () {
-    $ali = User::factory()->create();
-    $this->shed->people()->attach($ali, ['role' => Role::Editor]);
-    $change = put(eggs(2));
-    actingAs($ali);
-    sync($this->shed, [$change]);
-    $this->shed->people()->updateExistingPivot($ali->id, ['role' => Role::Viewer]);
-
-    sync($this->shed, [$change])->assertJsonPath('applied', [$change['id']])->assertJsonPath('refused', []);
+    sync($this->shed, [put(eggs(3)), put(eggs(4))], cursor: 3)->assertJsonPath('cursor', 4)->assertJsonCount(4, 'records');
 });
 
 test('the same ids in two sheds stay two things', function () {
-    $other = shedOf(User::factory()->create());
+    $other = shedOf($ali = User::factory()->create());
     $change = put(eggs(2));
     sync($this->shed, [$change])->assertJsonCount(1, 'applied');
 
-    actingAs($other->people()->sole());
+    actingAs($ali);
     sync($other, [['data' => eggs(40)] + $change])->assertJsonPath('applied', [$change['id']])->assertJsonPath('records.0.n', 40);
 
     actingAs($this->sara);
-    sync($this->shed)->assertJsonPath('records.0.n', 2)->assertJsonCount(1, 'log');
+    sync($this->shed)->assertJsonPath('records.0.n', 2)->assertJsonCount(1, 'records');
 });
 
 test('a delete does not say whether another shed has the record', function () {
-    $other = shedOf(User::factory()->create());
+    $other = shedOf($ali = User::factory()->create());
     $theirs = put(eggs(2));
-    actingAs($other->people()->sole());
+    actingAs($ali);
     sync($other, [$theirs]);
 
     actingAs($this->sara);
     sync($this->shed, [$delete = del($theirs['record'])])->assertJsonPath('refused', [['id' => $delete['id'], 'reason' => 'unknown_record']]);
-});
-
-test('a record of a person whose account is gone stays, without a name', function () {
-    $ali = User::factory()->create();
-    $this->shed->people()->attach($ali, ['role' => Role::Editor]);
-    actingAs($ali);
-    sync($this->shed, [put(eggs(2))]);
-    $ali->delete();
-
-    actingAs($this->sara);
-    $answer = sync($this->shed);
-    expect($answer->json('records.0'))->toMatchArray(['by' => null, 'by_name' => null])
-        ->and($answer->json('log.0'))->toMatchArray(['by' => null, 'by_name' => null]);
 });

@@ -15,8 +15,6 @@ class RecordResource extends JsonResource
         return [
             'id' => $this->id,
             ...$this->snapshot()->toArray(),
-            'by' => $this->user_id,
-            'by_name' => $this->user?->name,
             'deleted' => $this->deleted,
             'rev' => $this->rev,
         ];
