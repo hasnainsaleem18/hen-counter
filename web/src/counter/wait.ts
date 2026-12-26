@@ -29,6 +29,22 @@ export function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return orStopped(over, signal).finally(() => clearTimeout(timer))
 }
 
+/**
+ * Calls `late` after `ms`, unless the function it gives is called first. It counts seconds and does not look at the
+ * clock: a phone that was locked for an hour was not slow.
+ */
+export function countDown(ms: number, late: () => void): () => void {
+  const stop = () => clearInterval(timer)
+  let left = ms
+  const timer = setInterval(() => {
+    left -= 1000
+    if (left > 0) return
+    stop()
+    late()
+  }, 1000)
+  return stop
+}
+
 /** Looks again and again until `ok` is true. Gives false when that takes longer than `ms`. */
 export async function until(ok: () => boolean, ms: number, signal: AbortSignal, every = 15): Promise<boolean> {
   const end = performance.now() + ms

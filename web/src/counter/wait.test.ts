@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { checkStopped, follow, orStopped, sleep, until } from './wait.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { checkStopped, countDown, follow, orStopped, sleep, until } from './wait.ts'
 
 const aborted = (reason?: unknown) => {
   const c = new AbortController()
@@ -55,4 +55,32 @@ it('follows another signal and can be stopped alone', () => {
   second.done()
   expect(remove).toHaveBeenCalled()
   expect(follow(parent.signal).signal.aborted).toBe(true)
+})
+
+describe('a time limit', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('calls once when the time is over, and not when it was stopped', () => {
+    const late = vi.fn()
+    countDown(3000, late)
+    vi.advanceTimersByTime(2900)
+    expect(late).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(60_000)
+    expect(late).toHaveBeenCalledOnce()
+
+    const never = vi.fn()
+    countDown(3000, never)()
+    vi.advanceTimersByTime(60_000)
+    expect(never).not.toHaveBeenCalled()
+  })
+
+  it('does not count the time that the phone was locked', () => {
+    const late = vi.fn()
+    countDown(3000, late)
+    vi.advanceTimersByTime(1000)
+    vi.setSystemTime(Date.now() + 3_600_000)
+    vi.advanceTimersByTime(1000)
+    expect(late).not.toHaveBeenCalled()
+  })
 })

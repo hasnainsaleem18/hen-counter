@@ -1,6 +1,6 @@
 /**
- * Big files are kept on the phone here and not only by the service worker, because on the very first visit
- * the service worker is not in charge yet. Without this the first count without internet could fail.
+ * Big files are kept on the phone here and not by the service worker, because on the very first visit the service
+ * worker is not in charge yet. Only one of them may do it, or each large file is written twice.
  */
 const CACHE = 'hen-model'
 
@@ -56,6 +56,11 @@ export async function getFile(url: string, bytes: number, onBytes: (n: number) =
     // No room left. The file works for now and is loaded again next time.
   }
   return file
+}
+
+/** Is it on the phone, so that it can be had without internet? */
+export async function isSaved(url: string): Promise<boolean> {
+  return !!(await (await openCache())?.match(url))
 }
 
 /** Throws away files of older versions. */

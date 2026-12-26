@@ -1,8 +1,8 @@
 import type { Detection } from './decode.ts'
-import type { Answer, Job, LookFor, Reply, Request } from './messages.ts'
+import { WITHOUT_GRAPHICS, type Answer, type Job, type LookFor, type Reply, type Request } from './messages.ts'
 import type { Frame, SweepGroups } from './track/index.ts'
 import { CounterError } from './types.ts'
-import { checkStopped, orStopped } from './wait.ts'
+import { checkStopped, countDown, orStopped } from './wait.ts'
 
 type OnLoading = (done: number, total: number) => void
 
@@ -16,12 +16,21 @@ export interface Detector {
 
 interface Waiting {
   resolve(answer: Answer): void
-  reject(problem: Error): void
+  reject(problem: unknown): void
+  /** Makes the same job once more, for a new worker. */
+  again(): Promise<Job>
 }
 
-const startWorker = () => new Worker(new URL('./detector.worker.ts', import.meta.url), { type: 'module' })
+const startWorker = (graphics: boolean) =>
+  new Worker(new URL('./detector.worker.ts', import.meta.url), {
+    type: 'module',
+    name: graphics ? 'counter' : WITHOUT_GRAPHICS,
+  })
 
-export function createDetector(newWorker: () => Worker = startWorker): Detector {
+export function createDetector(newWorker: (graphics: boolean) => Worker = startWorker): Detector {
+  /** Becomes false when the graphics chip got stuck, for as long as the app is open. */
+  let graphics = true
+  let stopClock = () => {}
   let worker: Worker | null = null
   let ready: Promise<void> | null = null
   let state: { done: number; total: number } | null = null
@@ -31,6 +40,7 @@ export function createDetector(newWorker: () => Worker = startWorker): Detector 
 
   /** The worker is gone or useless: nobody may wait for it any longer, and the next `prepare` starts a new one. */
   const giveUp = (reason: string) => {
+    stopClock()
     worker?.terminate()
     worker = null
     ready = null
@@ -39,20 +49,52 @@ export function createDetector(newWorker: () => Worker = startWorker): Detector 
     waiting.clear()
   }
 
+  const send = (id: number, job: Job) =>
+    worker?.postMessage({ id, ...job } satisfies Request, job.kind === 'find' ? [job.picture] : [])
+
+  /** Gives everything that is still waited for to the worker that has just taken over. */
+  const sendAgain = () => {
+    const mine = worker
+    for (const [id, { again, reject }] of waiting)
+      again().then((job) => {
+        if (mine === worker && waiting.has(id)) send(id, job)
+        else if (job.kind === 'find') job.picture.close()
+      }, reject)
+  }
+
   const start = (): Promise<void> =>
     new Promise((resolve, reject) => {
       const fail = (reason: string) => {
         giveUp(reason)
         reject(new CounterError('model-did-not-load', { cause: reason }))
       }
-      try {
-        worker = newWorker()
-      } catch (problem) {
-        return fail(String(problem))
+      /** The chip hangs, and a call that hangs cannot be taken back. So its whole worker goes, and a new one does it. */
+      const stuck = () => {
+        graphics = false
+        worker?.terminate()
+        begin()
+        sendAgain()
       }
-      worker.onerror = (event) => fail(event.message || 'The worker stopped')
-      worker.onmessage = ({ data: reply }: MessageEvent<Reply>) => {
-        if (reply.kind === 'loading') {
+      const begin = () => {
+        let mine: Worker
+        try {
+          mine = worker = newWorker(graphics)
+        } catch (problem) {
+          return fail(String(problem))
+        }
+        mine.onerror = (event) => {
+          if (mine === worker) fail(event.message || 'The worker stopped')
+        }
+        // Something that a worker said just before it was ended may still arrive.
+        mine.onmessage = ({ data }: MessageEvent<Reply>) => {
+          if (mine === worker) hear(data)
+        }
+      }
+      const hear = (reply: Reply) => {
+        if (reply.kind === 'graphics') {
+          stopClock()
+          if (reply.limit !== null) stopClock = countDown(reply.limit, stuck)
+        } else if (reply.kind === 'loading') {
           state = { done: reply.done, total: reply.total }
           for (const tell of listeners) tell(reply.done, reply.total)
         } else if (reply.kind === 'ready') resolve()
@@ -64,6 +106,7 @@ export function createDetector(newWorker: () => Worker = startWorker): Detector 
           else job?.reject(new Error(reply.reason))
         }
       }
+      begin()
     })
 
   const prepare = async (onLoading?: OnLoading) => {
@@ -78,12 +121,12 @@ export function createDetector(newWorker: () => Worker = startWorker): Detector 
     }
   }
 
-  const ask = async (job: Job, transfer: Transferable[], signal: AbortSignal): Promise<Answer> => {
+  const ask = async (job: Job, again: () => Promise<Job>, signal: AbortSignal): Promise<Answer> => {
     const id = ++lastId
     const answer = new Promise<Answer>((resolve, reject) => {
       if (!worker) return reject(new Error('The worker stopped'))
-      waiting.set(id, { resolve, reject })
-      worker.postMessage({ id, ...job } satisfies Request, transfer)
+      waiting.set(id, { resolve, reject, again })
+      send(id, job)
     })
     // When the person stops, the worker still finishes this one picture. Nobody listens to the answer.
     return orStopped(answer, signal)
@@ -92,14 +135,19 @@ export function createDetector(newWorker: () => Worker = startWorker): Detector 
   return {
     prepare,
     async find(picture, look, signal) {
-      checkStopped(signal)
-      const bitmap = await createImageBitmap(picture)
-      if (signal.aborted) bitmap.close()
-      checkStopped(signal)
-      return (await ask({ kind: 'find', picture: bitmap, look }, [bitmap], signal)) as Detection[]
+      // The worker gets the picture for good, so each try needs its own copy.
+      const job = async (): Promise<Job> => {
+        checkStopped(signal)
+        const bitmap = await createImageBitmap(picture)
+        if (signal.aborted) bitmap.close()
+        checkStopped(signal)
+        return { kind: 'find', picture: bitmap, look }
+      }
+      return (await ask(await job(), job, signal)) as Detection[]
     },
     async group(frames, signal) {
-      return (await ask({ kind: 'group', frames }, [], signal)) as SweepGroups
+      const job: Job = { kind: 'group', frames }
+      return (await ask(job, async () => job, signal)) as SweepGroups
     },
   }
 }

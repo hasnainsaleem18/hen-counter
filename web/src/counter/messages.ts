@@ -18,8 +18,13 @@ export type Request = { id: number } & Job
 
 export type Answer = Detection[] | SweepGroups
 
+/** Name of a worker that has to leave the graphics chip alone. */
+export const WITHOUT_GRAPHICS = 'counter-without-graphics'
+
 /** From the worker to the page. */
 export type Reply =
+  /** The graphics chip starts something that takes at most `limit` ms. null: it is done. */
+  | { kind: 'graphics'; limit: number | null }
   | { kind: 'loading'; done: number; total: number }
   | { kind: 'ready' }
   | { kind: 'no-model'; reason: string }

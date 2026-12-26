@@ -1,7 +1,7 @@
 /** Finds hens and eggs in pictures, and groups them. Runs beside the page, so the page stays smooth. */
 import { readOutput, type Detection } from './decode.ts'
 import { Engine } from './engine.ts'
-import type { Answer, LookFor, Reply, Request } from './messages.ts'
+import { WITHOUT_GRAPHICS, type Answer, type LookFor, type Reply, type Request } from './messages.ts'
 import { groupSweep } from './track/index.ts'
 
 const page = self as unknown as DedicatedWorkerGlobalScope
@@ -40,7 +40,11 @@ async function answer(engine: Engine, request: Request): Promise<Answer> {
   }
 }
 
-const loading = Engine.load((done, total) => reply({ kind: 'loading', done, total }))
+const loading = Engine.load({
+  graphics: page.name !== WITHOUT_GRAPHICS,
+  onProgress: (done, total) => reply({ kind: 'loading', done, total }),
+  onGraphics: (limit) => reply({ kind: 'graphics', limit }),
+})
 loading.then(
   () => reply({ kind: 'ready' }),
   (problem) => reply({ kind: 'no-model', reason: reasonOf(problem) }),

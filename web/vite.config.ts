@@ -30,16 +30,12 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The app itself is saved at once. The counting model and its engine are large, so they are saved when first used.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The app itself is saved at once, with the small .mjs file that starts the counting engine. The model and the
+        // engine (.onnx, .wasm) are large: src/counter/saved-file.ts alone saves them, when they are first used.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
         navigateFallbackDenylist: [/^\/api\//],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.(onnx|wasm)$/.test(url.pathname),
-            handler: 'CacheFirst',
-            options: { cacheName: 'hen-model', expiration: { maxEntries: 6 }, cacheableResponse: { statuses: [200] } },
-          },
-        ],
+        // On the very first visit too, the open page gets its files from the phone when the internet goes away.
+        clientsClaim: true,
       },
     }),
   ],
