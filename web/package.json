@@ -15,6 +15,7 @@
     "types": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:server": "playwright test -c playwright.server.config.ts",
     "check": "npm run lint && npm run types && npm run test"
   },
   "dependencies": {
