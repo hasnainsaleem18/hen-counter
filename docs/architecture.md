@@ -211,24 +211,28 @@ flowchart TB
   neon[("<b>Neon</b><br/>PostgreSQL")]
 
   dev --> checks
-  checks -. "green and merged" .-> vercel
-  phone -. "HTTPS" .-> web
-  phone -. "HTTPS, /api" .-> api
-  api -. "SQL, encrypted" .-> neon
+  checks -- "green and merged" --> vercel
+  phone -- "HTTPS" --> web
+  phone -- "HTTPS, /api" --> api
+  api -- "SQL, encrypted" --> neon
 
   classDef us fill:#0f3d2a,color:#ffffff,stroke:#0f3d2a
   classDef store fill:#ffc629,color:#14211a,stroke:#8a6a00
-  classDef planned fill:#ffffff,color:#14211a,stroke:#6b7a70,stroke-dasharray:5 4
   classDef other fill:#e6ebe5,color:#14211a,stroke:#6b7a70
-  class checks us
-  class web,api planned
+  class checks,web,api us
   class neon store
   class dev,phone other
 ```
 
-Today the server runs only on a laptop and in the checks, with Docker. The database on Neon exists now and is still empty: the server that will use it is not online yet. The app and the server share one web address, so the sign-in cookie never has to be opened to another site.
+The app and the server share one web address, so the sign-in cookie never has to be opened to another site. [`vercel.json`](../vercel.json) says how. Both the server and the database are in Singapore.
 
-The old site is still online from the files in the root folder. It stays until the new app was tried on real phones.
+| Version | Comes from | Who can open it | Database |
+|---|---|---|---|
+| Of a pull request | every push to a branch | only people with a Vercel sign-in to this project | the test copy |
+| Test site | every merge into `develop` | the same | the test copy |
+| Real site | a person who releases it | everybody | the real one |
+
+The real site is planned: it opens with the first release. When nobody uses the server, it stops, and the database sleeps after 5 minutes. The first answer after that took about one second on the test site.
 
 ## 8. When something goes wrong
 
@@ -266,7 +270,7 @@ These are estimates, not measurements.
 
 - **A browser can delete what a website saved,** for example when the phone is full or the site was not opened for a long time. An account is the real protection. The app offers one, but does not force it.
 - **Real phones are not tested yet.** The time limits for the graphics chip are guesses until then.
-- **The server on Vercel is a plan.** It is proven when the test site runs.
+- **Two parts of Vercel that we use are in beta:** running the app and the server in one project, and running a container. If they fail us, the same container runs on other hosts.
 - **Bringing back an older copy has a gap.** A phone notices it because its number is higher than the number of the shed. If a second phone saves enough first, the numbers have caught up, and the first phone notices nothing. The fix is a mark on the database that changes with every restore. It has to be there together with the backups.
 - **Backups and alarms for the online database do not exist yet.** They have to be there before the first release.
 - **The list of received changes only grows.** That is no problem for years. If it becomes one, old ids can be removed after a safe time.

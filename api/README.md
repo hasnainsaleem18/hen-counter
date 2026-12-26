@@ -40,6 +40,9 @@ running server, to see what happens when two requests arrive at the same moment.
 
 ## Put it online
 
+On Vercel, [`vercel.json`](../vercel.json) in the folder above runs this server next to the app. The variables below are
+in the settings of the Vercel project. "Preview" there means the test site. The steps are the same on any other host.
+
 `Dockerfile` makes an image that runs anywhere, also with a disk it cannot write to. It listens on the port in `PORT`,
 or on 80.
 

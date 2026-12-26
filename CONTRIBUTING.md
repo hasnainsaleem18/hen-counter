@@ -17,14 +17,14 @@ Nobody pushes straight to `main` or `develop`. GitHub stops it.
 
 | Branch | What it is for |
 |---|---|
-| `main` | The live site |
+| `main` | The released version |
 | `develop` | The next version |
 | `feat/…` | Something new |
 | `fix/…` | A repair |
 | `chore/…` | Setup and upkeep |
 | `docs/…` | Guides only |
 
-A change to the live site itself, or to the forms in `.github/`, goes into `main` by pull request. Bring it into `develop` afterwards.
+A merge into `develop` updates the test site. A merge into `main` does not put anything online by itself: a person does that.
 
 ## Pull request titles
 

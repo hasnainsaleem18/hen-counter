@@ -84,19 +84,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      # The counting file of the site that is live now. These tests check that counting works, not how well.
-      - name: Get a counting file
-        env:
-          FILE: https://raw.githubusercontent.com/hasnainsaleem18/hen-counter/db9720606324d6d5a0342e5defa1009fdac90b57/model/shed3.onnx
-          SHA256: ca7b1c5303088ac8d0e8cb0e1e5bd4fe9f19c255d0435e9f826bbcfc099a0d4d
-        run: |
-          mkdir -p public/model
-          curl --fail --silent --show-error --location --retry 3 --output public/model/hens.onnx "$FILE"
-          echo "$SHA256  public/model/hens.onnx" | sha256sum --check
-          # The app refuses a file of another size, so it has to know the size of this one.
-          jq --arg sha256 "$SHA256" --argjson bytes "$(wc -c < public/model/hens.onnx)" \
-            '.files[0] += {sha256: $sha256, bytes: $bytes}' model.json > model.tmp
-          mv model.tmp model.json
+      - name: Get the counting file
+        run: node scripts/get-model.mjs
       - name: Tests in Chrome
         run: npm run test:e2e
       - name: Keep the recordings of failed tests

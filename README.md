@@ -1,23 +1,31 @@
 # Hen counter
 
-A free website that counts the hens in a shed with a phone.
+A free web app that counts the hens and eggs in a shed with a phone.
 
-**Open it:** https://hasnainsaleem18.github.io/hen-counter/
+- **Count:** move the phone slowly from one side of the shed to the other, or use a saved video or picture. Each hen is counted once and gets a dot. Tap to add or remove a dot, then save.
+- **Eggs:** save how many you collected.
+- **History:** see, correct or delete every saved count.
 
-- **Count:** press Count and move the phone slowly from one side of the shed to the other, or use a saved video, photo or panorama. The views are joined into one wide picture, so each hen is counted once. A dot marks each hen. Tap to add or remove dots, then save.
-- **Today:** hens, eggs, deaths and new hens.
-- **History:** a calendar of every record, with backup and restore.
+It works in the browser of an iPhone or an Android phone, also without internet. Pictures and videos never leave the phone. Counts are saved on the phone, and online if you make an account.
 
-Pictures and records stay on the phone. After the first visit it works without internet.
+The first release is not online yet. [CHANGELOG.md](CHANGELOG.md) says what is in it.
 
 ## Run it on a computer
 
-    python3 -m http.server 8000
+You need Docker and Node 22.
 
-Then open http://localhost:8000. There is no build step. Counting settings are in `config.js`.
+1. Start the server and its database: `docker compose up`
+2. In a second window: `cd web`, then `npm ci`, `node scripts/get-model.mjs` and `npm run dev`
+3. Open http://localhost:5173
 
-## Work on it
+## Where things are
 
-Read [how we work](CONTRIBUTING.md) first. A new version is being built on the `develop` branch.
+| Folder | What is in it |
+|---|---|
+| [`web`](web) | The app, made with React and TypeScript |
+| [`api`](api/README.md) | The server for the accounts, made with Laravel |
+| [`docs`](docs/architecture.md) | How it is built, and why |
+
+Want to change something? Read [how we work](CONTRIBUTING.md) first.
 
 Licence: AGPL-3.0. See [CREDITS.md](CREDITS.md).

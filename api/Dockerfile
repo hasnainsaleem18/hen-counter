@@ -38,4 +38,5 @@ COPY --from=build /app /app
 RUN chown -R www-data:www-data /config /data
 USER www-data
 EXPOSE 80
-HEALTHCHECK CMD curl --fail --silent "http://127.0.0.1:${PORT:-80}/api/health" || exit 1
+# Not /api/health: that one asks the database, and every 30 seconds would never let an online database sleep.
+HEALTHCHECK CMD curl --fail --silent "http://127.0.0.1:${PORT:-80}/api/config" || exit 1
