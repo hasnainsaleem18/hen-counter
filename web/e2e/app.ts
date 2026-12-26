@@ -2,13 +2,11 @@
 /// <reference lib="dom.iterable" />
 import { expect, type Page } from '@playwright/test'
 
-/** Fills in the page for the first shed. It may ask only for a name, or also for the number of hens. */
+/** Fills in the page for the first shed. */
 export async function makeShed(page: Page): Promise<void> {
   await page.goto('/')
   const start = page.getByRole('button', { name: 'Start', exact: true })
   await expect(start).toBeVisible()
-  const hens = page.getByRole('textbox', { name: 'How many hens live in it now?' })
-  if (await hens.isVisible()) await hens.fill('30')
   await start.click()
   await expect(page.getByRole('button', { name: 'Start counting' })).toBeVisible()
 }
