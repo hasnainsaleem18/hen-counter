@@ -1,5 +1,5 @@
 /** The calls of docs/contract.md. Turns the names on the wire into the names of the app, and failures into ApiError. */
-import type { Waiting } from './db.ts'
+import type { Restore, Waiting } from './db.ts'
 import { Readable } from './errors.ts'
 import type { HenRecord, RecordKind, Shed, Snapshot, User } from './types.ts'
 
@@ -52,6 +52,8 @@ interface WireSync {
   records: WireRecord[]
   cursor: number
   more: boolean
+  /** A server from before this field does not send it. */
+  restores?: Restore[]
 }
 
 export type SharedShed = Omit<Shed, 'shared'>
@@ -64,6 +66,8 @@ export interface SyncAnswer {
   records: HenRecord[]
   cursor: number
   more: boolean
+  /** Every time the database was brought back from a backup, oldest first. */
+  restores: Restore[]
 }
 
 export interface Api {
@@ -203,6 +207,7 @@ export function createApi({
         records: answer.records.map((r) => recordFromWire(shedId, r)),
         cursor: answer.cursor,
         more: answer.more,
+        restores: answer.restores ?? [],
       }
     },
   }

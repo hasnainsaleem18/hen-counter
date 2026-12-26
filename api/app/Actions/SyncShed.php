@@ -33,11 +33,12 @@ class SyncShed
     /**
      * @param  int  $cursor  the highest rev that the phone has seen
      * @param  list<RawChange>  $changes
-     * @return array{applied: list<string>, refused: list<Refused>, records: Collection<int, Record>, cursor: int, more: bool}
+     * @return array{applied: list<string>, refused: list<Refused>, records: Collection<int, Record>, cursor: int, more: bool, restores: list<array{id: string, rev: int}>}
      */
     public function __invoke(Shed $shed, int $cursor, array $changes): array
     {
         // A phone can only be ahead when the database was brought back from a backup. It then needs everything again.
+        // It would also learn that from the restores. This still helps when nobody ran sheds:mark-restored.
         $from = $cursor > $shed->rev ? 0 : $cursor;
 
         [$applied, $refused, $rev] = $changes === []
@@ -54,6 +55,7 @@ class SyncShed
             'records' => $shed->records()->where('rev', '>', $from)->where('rev', '<=', $to)->orderBy('rev')->get(),
             'cursor' => $to,
             'more' => $to < $rev,
+            'restores' => $shed->restores,
         ];
     }
 

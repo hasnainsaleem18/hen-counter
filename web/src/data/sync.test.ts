@@ -251,7 +251,7 @@ describe('when the server does not work', () => {
   it('does not go round in circles when the server settles nothing', async () => {
     const { sara, act } = await saras()
     await count(act, 1)
-    const empty = { applied: [], refused: [], records: [], cursor: 1, more: true }
+    const empty = { applied: [], refused: [], records: [], cursor: 1, more: true, restores: [] }
     vi.spyOn(sara.api, 'sync').mockResolvedValue(empty)
     await sara.sync.run()
     expect(sara.api.sync).toHaveBeenCalledTimes(1)
@@ -476,6 +476,98 @@ describe('when the server was brought back from an older copy', () => {
     await sara.sync.run()
     expect(onServer(shedId).map((r) => r.n)).toEqual([58, 5, 6])
     expect(await counts(sara, shedId)).toEqual([58, 5, 6])
+  })
+})
+
+describe('when the restore was marked', () => {
+  /** Sara's phone saw 5 and 6, which the backup does not have. The other phone did not see them. */
+  async function afterRestore() {
+    const { sara, shedId, act } = await saras()
+    const { other, act: onOther } = await secondPhone(shedId)
+    await count(act, 5)
+    await count(act, 6)
+    await sara.sync.run()
+    server.goBackTo(shedId, 1, { marked: true })
+    return { sara, shedId, act, other, onOther }
+  }
+  const everything = async (phones: Phone[]) => {
+    for (const p of [...phones, ...phones]) await p.sync.run()
+  }
+
+  it('sends what was lost although another phone made the numbers catch up', async () => {
+    const { sara, shedId, other, onOther } = await afterRestore()
+    for (const hens of [10, 11, 12, 13]) await count(onOther, hens)
+    await other.sync.run()
+    expect(server.sheds.get(shedId)!.rev).toBe(5)
+
+    await everything([sara, other])
+    for (const p of [sara, other]) {
+      expect((await counts(p, shedId)).sort((a, b) => a - b)).toEqual([5, 6, 10, 11, 12, 13, 58])
+      expect(await waiting(p)).toBe(0)
+    }
+    expect(server.sheds.get(shedId)!.rev).toBe(7)
+  })
+
+  it('keeps what was changed after the restore', async () => {
+    const { sara, shedId, act } = await saras()
+    const { other, act: onOther } = await secondPhone(shedId)
+    const [first] = await recordsOf(sara.db, shedId)
+    await act.edit(first!.id, 60)
+    await sara.sync.run()
+    server.goBackTo(shedId, 1, { marked: true })
+    await onOther.edit(first!.id, 61)
+    await everything([other, sara])
+    for (const p of [sara, other]) expect(await counts(p, shedId)).toEqual([61])
+  })
+
+  it('takes away a record that was lost and deleted, without a complaint', async () => {
+    const { sara, shedId, act } = await afterRestore()
+    await act.remove((await recordsOf(sara.db, shedId)).find((r) => r.n === 6)!.id)
+    await sara.sync.run()
+    expect(await counts(sara, shedId)).toEqual([58, 5])
+    expect(onServer(shedId).filter((r) => !r.deleted)).toHaveLength(2)
+    expect(await sara.db.sheds.get(shedId)).toMatchObject({ problem: null })
+  })
+
+  it.each([
+    ['a backup from after the first restore', 3],
+    ['a backup from before the first restore', 0],
+  ])('knows what is missing after two restores while the phone was away: %s', async (_, rev) => {
+    const { sara, shedId, other, onOther } = await afterRestore()
+    for (const hens of [10, 11, 12, 13]) await count(onOther, hens)
+    await other.sync.run()
+    server.goBackTo(shedId, rev, { marked: true })
+    await count(onOther, 14)
+    await everything([other, sara])
+    for (const p of [sara, other]) {
+      expect((await counts(p, shedId)).sort((a, b) => a - b)).toEqual([5, 6, 10, 11, 12, 13, 14, 58])
+    }
+  })
+
+  it('compares once, and a new phone does not compare at all', async () => {
+    const { sara, shedId, other } = await afterRestore()
+    const callsOfNewPhone = syncCalls(other.line)
+    await sara.sync.run()
+    const before = syncCalls(sara.line)
+    await sara.sync.run()
+    expect(syncCalls(sara.line)).toBe(before + 1)
+
+    const { other: fresh } = await secondPhone(shedId)
+    expect(syncCalls(fresh.line)).toBe(callsOfNewPhone)
+    expect(await counts(fresh, shedId)).toEqual([58, 5, 6])
+  })
+
+  it('tries again when the internet goes in the middle', async () => {
+    const { sara, shedId, other, onOther } = await afterRestore()
+    for (const hens of [10, 11, 12, 13]) await count(onOther, hens)
+    await other.sync.run()
+    let calls = 0
+    sara.line.trouble = (call) => (call.endsWith('/sync') && (calls += 1) > 1 ? 'lost' : null)
+    await sara.sync.run()
+    expect(await counts(sara, shedId)).toEqual([58, 5, 6])
+    sara.line.trouble = () => null
+    await sara.sync.run()
+    expect((await counts(sara, shedId)).sort((a, b) => a - b)).toEqual([5, 6, 10, 11, 12, 13, 58])
   })
 })
 

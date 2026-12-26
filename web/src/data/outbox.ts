@@ -2,14 +2,26 @@
 import { v4 as uuid } from 'uuid'
 import type { SyncAnswer } from './api.ts'
 import { holds, isGrowing, same, withChange } from './changes.ts'
-import type { HenDb, Waiting } from './db.ts'
+import type { HenDb, Restore, Waiting } from './db.ts'
 import type { HenRecord } from './types.ts'
 
 export const LARGEST_BATCH = 200
 
 export interface Batch {
   cursor: number
+  restores: Restore[]
   changes: Waiting[]
+}
+
+/**
+ * Two copies of a shed are the same up to some rev, and go different ways after the first restore that only one of them
+ * went through. Returns that rev, or null when they are the same copy.
+ */
+export function splitAt(mine: Restore[], theirs: Restore[]): number | null {
+  let common = 0
+  while (common < mine.length && mine[common]!.id === theirs[common]?.id) common += 1
+  const apart = [...mine.slice(common), ...theirs.slice(common)]
+  return apart.length > 0 ? Math.min(...apart.map((r) => r.rev)) : null
 }
 
 type Versions = Map<string, HenRecord | undefined>
@@ -27,7 +39,7 @@ export function takeBatch(db: HenDb, shedId: string, evenGrowing: boolean): Prom
     if (last && !evenGrowing && isGrowing(last, Date.now())) changes.pop()
     const fresh = changes.filter((c) => !c.tried).map((c) => ({ ...c, tried: true }))
     await db.outbox.bulkPut(fresh)
-    return { cursor: shed.cursor, changes }
+    return { cursor: shed.cursor, restores: shed.restores ?? [], changes }
   })
 }
 
@@ -41,17 +53,32 @@ function shownWith(known: Versions, waiting: Waiting[]): Versions {
 }
 
 /**
- * The server was behind this phone, which only happens when its database was brought back from an older copy. onServer
- * is all it has now. What it lost waits again, as new changes and before what waits already.
+ * The database of the server was brought back from an older copy. onServer is all it has now. What it lost waits again,
+ * as new changes and before what waits already.
  */
-export function giveBack(db: HenDb, shedId: string, cursor: number, onServer: HenRecord[]): Promise<void> {
+export function giveBack(
+  db: HenDb,
+  shedId: string,
+  { cursor, restores }: Pick<SyncAnswer, 'cursor' | 'restores'>,
+  onServer: HenRecord[],
+): Promise<void> {
   return db.inOneStep(async () => {
-    if (!(await db.sheds.get(shedId))) return
+    const shed = await db.sheds.get(shedId)
+    if (!shed) return
+    const split = splitAt(shed.restores ?? [], restores)
+    // A version from before the split that this phone has seen: if the phone holds something else, that is newer. A later
+    // version was saved after the restore, and the last one wins. Without a mark, only the numbers can be compared.
+    const isOlder = (theirs: number, mine: number) =>
+      split === null ? theirs < mine : theirs <= Math.min(split, shed.cursor)
     const known: Versions = new Map(onServer.map((r) => [r.id, r]))
-    const lost = (await db.known.where('shedId').equals(shedId).toArray())
-      // A deleted record that the server does not have at all is no loss, and it would refuse to delete it.
-      .filter((r) => r.rev > (known.get(r.id)?.rev ?? 0) && !same(holds(r), holds(known.get(r.id))))
     const waiting = await db.outbox.where('shedId').equals(shedId).toArray()
+    // A waiting change says all that its record holds, so the version before it is not needed. Only a record that the
+    // server does not have must be there first, or it would refuse to delete it.
+    const isReplaced = (id: string) => waiting.some((w) => w.recordId === id && (w.data || known.has(id)))
+    const lost = (await db.known.where('shedId').equals(shedId).toArray())
+      // A deleted record that the server does not have at all is no loss.
+      .filter((r) => isOlder(known.get(r.id)?.rev ?? 0, r.rev) && !same(holds(r), holds(known.get(r.id))))
+      .filter((r) => !isReplaced(r.id))
     await db.outbox.bulkDelete(waiting.map((w) => w.seq))
     await db.outbox.bulkAdd([
       ...lost.map((r) => {
@@ -68,7 +95,7 @@ export function giveBack(db: HenDb, shedId: string, cursor: number, onServer: He
       await table.where('shedId').equals(shedId).delete()
       await table.bulkPut(there(versions))
     }
-    await db.sheds.update(shedId, { cursor })
+    await db.sheds.update(shedId, { cursor, restores })
   })
 }
 
@@ -82,9 +109,12 @@ export function settle(db: HenDb, shedId: string, batch: Batch, answer: SyncAnsw
     const shed = await db.sheds.get(shedId)
     // Signed out and in again meanwhile: the shed starts from nothing, and this answer would leave a hole in it.
     if (!shed || shed.cursor < batch.cursor) return 0
+    // Another tab learned meanwhile that the server was brought back: this answer is about the copy before.
+    if (splitAt(shed.restores ?? [], batch.restores) !== null) return 0
     const applied = new Set(answer.applied)
     const refused = new Set(answer.refused)
-    const isSettled = (w: Waiting) => applied.has(w.id) || refused.has(w.id)
+    // While more is to come, the record of an applied change may be missing. Sending the change again is harmless.
+    const isSettled = (w: Waiting) => refused.has(w.id) || (applied.has(w.id) && !answer.more)
     const inShed = (id: string): [string, string] => [shedId, id]
     // Another tab may have settled some of them already.
     const settled = (await db.outbox.bulkGet(batch.changes.map((c) => c.seq))).filter(
@@ -96,8 +126,6 @@ export function settle(db: HenDb, shedId: string, batch: Batch, answer: SyncAnsw
     const before = await db.known.bulkGet(keys)
     const known: Versions = new Map(touched.map((id, i) => [id, before[i]]))
 
-    // With many changes the record itself may only come with a later answer, so an applied change counts at once.
-    for (const w of settled) if (applied.has(w.id)) known.set(w.recordId, withChange(known.get(w.recordId), w))
     for (const r of answer.records) if (r.rev > (known.get(r.id)?.rev ?? 0)) known.set(r.id, r)
     const shown = shownWith(
       known,
@@ -110,6 +138,7 @@ export function settle(db: HenDb, shedId: string, batch: Batch, answer: SyncAnsw
     await db.outbox.bulkDelete(settled.map((w) => w.seq))
     await db.sheds.update(shedId, {
       cursor: Math.max(shed.cursor, answer.cursor),
+      restores: answer.restores,
       ready: shed.ready || !answer.more,
       problem: shed.problem ?? (settled.some((w) => refused.has(w.id)) ? 'refused' : null),
     })

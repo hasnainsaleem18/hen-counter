@@ -129,3 +129,56 @@ it.each([101, 102, 103, 104])('every egg is counted once, whatever happens to th
   expect(laid.reduce((n, r) => n + r.n, 0)).toBe(taps)
   expect(laid.length).toBeLessThan(taps)
 })
+
+it.each(Array.from({ length: 12 }, (_, i) => 201 + i))(
+  'nothing that a phone still has is lost, however often the server is brought back (seed %i)',
+  async (seed) => {
+    const { below, pick } = dice(seed)
+    const server = new FakeServer()
+    const { shedId, phones } = await twoPhones(server)
+    server.page = 1 + below(6)
+    for (const p of phones) p.line.trouble = () => pick(TROUBLES)
+    const made = new Set<string>()
+    const removed = new Set<string>()
+
+    const running: Promise<void>[] = []
+    for (let step = 0; step < 60; step += 1) {
+      const p = pick(phones)
+      vi.setSystemTime(Date.now() + below(6000))
+      const record = pick((await recordsOf(p.db, shedId)).filter((r) => !r.deleted))
+      switch (below(6)) {
+        case 0:
+        case 1:
+          await p.act.saveCount({ hens: 50 + below(12), byHand: 0, eggs: 0 })
+          break
+        case 2:
+          if (record) await p.act.edit(record.id, 1 + below(60))
+          break
+        case 3:
+          if (record && removed.add(record.id)) await p.act.remove(record.id)
+          break
+        case 4:
+          running.push(p.sync.run())
+          break
+        case 5:
+          await p.sync.run()
+      }
+      for (const r of await recordsOf(p.db, shedId)) made.add(r.id)
+      if (below(12) === 0) server.goBackTo(shedId, below(server.sheds.get(shedId)!.rev + 1), { marked: true })
+    }
+    await Promise.all(running)
+    await heal(phones)
+    await heal(phones)
+
+    const theirs = server.sheds.get(shedId)!
+    expect([...made].filter((id) => !removed.has(id) && !theirs.records.has(id))).toEqual([])
+    for (const p of phones) {
+      expect(await countWaiting(p.db)).toBe(0)
+      const mine = await recordsOf(p.db, shedId)
+      expect(byId(mine)).toEqual(
+        byId([...theirs.records.values()]).map(({ by_hand: byHand, ...r }) => ({ ...r, byHand, shedId })),
+      )
+      expect(await p.db.sheds.get(shedId)).toMatchObject({ cursor: theirs.rev, restores: theirs.restores })
+    }
+  },
+)

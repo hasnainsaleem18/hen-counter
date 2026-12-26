@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Auth;
  * @property string $user_id The one person who can open it.
  * @property string $name
  * @property int $rev Goes up by one with every applied change.
+ * @property list<array{id: string, rev: int}> $restores Every time the database was brought back from a backup, and the rev
+ *                                                       that the shed had in it. Oldest first.
  */
 #[Fillable(['name'])]
 class Shed extends Model
@@ -24,6 +26,8 @@ class Shed extends Model
     public $incrementing = false;
 
     protected $keyType = 'string';
+
+    protected $casts = ['restores' => 'array'];
 
     /** @return HasMany<Record, $this> */
     public function records(): HasMany

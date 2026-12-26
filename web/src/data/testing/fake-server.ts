@@ -28,6 +28,7 @@ interface ServerShed {
   records: Map<string, WireRecord>
   /** What each applied change made of its record, by the id of the change. */
   applied: Map<string, WireRecord>
+  restores: { id: string; rev: number }[]
 }
 interface Account {
   id: string
@@ -97,10 +98,12 @@ export class FakeServer {
     return account
   }
 
-  /** The database was brought back from a backup of an earlier moment. */
-  goBackTo(shedId: string, rev: number): void {
+  /** The database was brought back from a backup of an earlier moment. marked: and then sheds:mark-restored was run. */
+  goBackTo(shedId: string, rev: number, { marked = false } = {}): void {
     const shed = this.sheds.get(shedId)!
     shed.rev = rev
+    shed.restores = shed.restores.filter((r) => r.rev <= rev)
+    if (marked) shed.restores.push({ id: `restore-${(this.made += 1)}`, rev })
     shed.records.clear()
     for (const [change, record] of shed.applied) {
       if (record.rev > rev) shed.applied.delete(change)
@@ -174,7 +177,7 @@ export class FakeServer {
   private createShed(me: Account, { id, name }: { id: string; name: string }): Response {
     const there = this.sheds.get(id)
     if (there) return there.owner === me.id ? answer(200, { shed: this.shed(there) }) : answer(404, {})
-    const shed: ServerShed = { id, name, owner: me.id, rev: 0, records: new Map(), applied: new Map() }
+    const shed: ServerShed = { id, name, owner: me.id, rev: 0, records: new Map(), applied: new Map(), restores: [] }
     this.sheds.set(id, shed)
     return answer(201, { shed: this.shed(shed) })
   }
@@ -191,7 +194,7 @@ export class FakeServer {
     const from = cursor > shed.rev ? 0 : cursor
     const last = Math.min(shed.rev, from + this.page)
     const records = [...shed.records.values()].filter((r) => r.rev > from && r.rev <= last)
-    return answer(200, { applied, refused, records, cursor: last, more: last < shed.rev })
+    return answer(200, { applied, refused, records, cursor: last, more: last < shed.rev, restores: [...shed.restores] })
   }
 
   private apply(shed: ServerShed, change: WireChange): string | null {

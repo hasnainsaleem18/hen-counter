@@ -68,16 +68,17 @@ must only be reachable through the platform, never directly.
 It is a Neon project in Singapore with PostgreSQL 17, the same version as on a laptop. It has two branches, which are
 two separate copies: `main` is the real one, `test` is for trying things out.
 
-Each copy has two users, and every password is different:
+Each copy has three users, and every password is different:
 
 | User | May | Used for |
 |---|---|---|
 | `hen_owner` | change tables | only `php artisan migrate`, over the direct address |
 | `hen_app` | read, add, change and delete rows | the running server, over the pooled address |
+| `hen_backup` | read | the nightly copy, over the direct address |
 
 So somebody who breaks in through the server cannot remove or change a table. The rows are still in reach, which is why
-the backups matter. New tables are open to `hen_app` without
-an extra step, as long as `hen_owner` makes them.
+the backups matter: [how to bring one back](../docs/runbooks/bring-back.md). New tables are open to `hen_app` and
+`hen_backup` without an extra step, as long as `hen_owner` makes them.
 
 To try the app with the test copy, start the image with `PORT=8080` and the `DB_URL` of `hen_app` on `test`, and
 publish it on port 8010. Then, in `web`: `API_URL=http://127.0.0.1:8010 npm run test:e2e:server`. Delete the made-up

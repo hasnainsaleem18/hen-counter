@@ -2,7 +2,7 @@
 import { report } from '@/alerts'
 import { type Api, ApiError } from './api.ts'
 import type { HenDb, StoredShed } from './db.ts'
-import { giveBack, settle, takeBatch } from './outbox.ts'
+import { giveBack, settle, splitAt, takeBatch } from './outbox.ts'
 import { takeShedList } from './sheds.ts'
 import type { HenRecord } from './types.ts'
 
@@ -91,14 +91,16 @@ export function createSync({
   /** Page by page everything the server has now, so that nothing on the phone changes before all of it is here. */
   async function startAgain(shedId: string): Promise<void> {
     const onServer: HenRecord[] = []
-    let cursor = 0
-    for (let more = true; more;) {
-      const answer = await api.sync(shedId, cursor, [])
-      if (answer.more && answer.cursor <= cursor) throw new ApiError('server')
-      onServer.push(...answer.records)
-      ;({ cursor, more } = answer)
+    let answer = await api.sync(shedId, 0, [])
+    onServer.push(...answer.records)
+    while (answer.more) {
+      const next = await api.sync(shedId, answer.cursor, [])
+      // Brought back once more between two pages: they do not belong together. The next try starts over.
+      if (next.cursor <= answer.cursor || splitAt(answer.restores, next.restores) !== null) throw new ApiError('server')
+      onServer.push(...next.records)
+      answer = next
     }
-    await giveBack(db, shedId, cursor, onServer)
+    await giveBack(db, shedId, answer, onServer)
   }
 
   async function exchange(shedId: string, evenGrowing: boolean): Promise<void> {
@@ -107,12 +109,14 @@ export function createSync({
       const batch = await takeBatch(db, shedId, evenGrowing)
       if (!batch || (!more && batch.changes.length === 0)) break
       const answer = await api.sync(shedId, batch.cursor, batch.changes)
-      const settled = await settle(db, shedId, batch, answer)
-      if (answer.cursor < batch.cursor) {
+      // A phone that has seen nothing yet has nothing to compare.
+      const isOtherCopy = batch.cursor > 0 && splitAt(batch.restores, answer.restores) !== null
+      if (isOtherCopy || answer.cursor < batch.cursor) {
         await startAgain(shedId)
         more = true
         continue
       }
+      const settled = await settle(db, shedId, batch, answer)
       more = answer.more
       const moved = settled > 0 || answer.cursor > batch.cursor
       if (!moved && (more || batch.changes.length > 0)) throw new ApiError('server')

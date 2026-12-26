@@ -79,11 +79,16 @@ Base path `/api`. JSON in, JSON out. Errors: `{ "message": "...", "errors": { "f
 ```json
 { "applied": ["change id"], "refused": [{ "id": "change id", "reason": "invalid" }],
   "records": [{ "id": "uuid", "kind": "eggs", "n": 2, "by_hand": 0, "day": "2026-12-26", "at": 0, "deleted": false, "rev": 7 }],
-  "cursor": 7, "more": false }
+  "cursor": 7, "more": false,
+  "restores": [{ "id": "uuid", "rev": 5 }] }
 ```
 
 - Each shed has a counter `rev`. Every applied change adds one, under a lock on the shed, and stamps the record. `cursor` is the highest `rev` the phone has seen. The answer holds everything after it, at most 500 revs; `more` says to ask again.
-- A cursor higher than the shed's `rev` can only happen after the server was brought back from a backup. The answer then starts from the beginning and holds a lower cursor. That tells the phone to fetch everything, compare, and send what the server lost as new changes.
+- `restores` lists every time the database was brought back from a backup, oldest first, with the `rev` the shed had in that backup. `php artisan sheds:mark-restored` adds the entry, before anybody uses the database again. The phone keeps the list. When the answer has another list, phone and server hold two copies that split at the smallest `rev` that only one of the lists has. The phone then settles nothing from this answer, fetches everything from the beginning, and compares:
+  - The server's version is from before the split and the phone has seen it: if the phone holds something else, that was lost, and is sent as a new change.
+  - The server's version is from after the split: the server's wins.
+- A cursor higher than the shed's `rev` means the same without a mark. The answer then starts from the beginning and holds a lower cursor. This only catches a restore as long as the numbers have not caught up.
+- An applied change leaves the outbox only with an answer whose `more` is false, because its record may come later.
 - A change id seen before in this shed is answered as applied and changes nothing.
 - Reasons to refuse: `invalid` (breaks a rule in this file), `unknown_record` (delete of a record that does not exist). A refused change does not stop the others.
 - `at` more than one day in the future is `invalid`.
