@@ -6,7 +6,7 @@ import { orReadable, outcome } from './errors.ts'
 import { dayView, monthView, todayView } from './numbers.ts'
 import { phone } from './phone.ts'
 import { usePhone } from './session.tsx'
-import { countWaiting, createShed, plain, renameShed } from './sheds.ts'
+import { createShed, plain, renameShed } from './sheds.ts'
 import type { Trouble } from './sync.ts'
 import type { Actions, Day, HenRecord, Month, ShedsApi, SyncApi, Today } from './types.ts'
 
@@ -96,9 +96,8 @@ export function useActions(): Actions {
 }
 
 function syncState(
-  { state, sheds, current }: ReturnType<typeof usePhone>,
+  { state, sheds, current, waiting }: ReturnType<typeof usePhone>,
   trouble: Trouble,
-  waiting: number,
 ): SyncApi['state'] {
   if (current?.problem === 'gone') return 'gone'
   if (state?.expired) return 'problem'
@@ -110,15 +109,14 @@ function syncState(
 export function useSync(): SyncApi {
   const data = usePhone()
   const trouble = useSyncExternalStore(sync.subscribe, sync.trouble)
-  const waiting = useLiveQuery(() => orReadable(() => countWaiting(db)), [], 0)
   return useMemo(() => {
-    const { state } = data
+    const { state, waiting } = data
     if (!state?.user) return { state: 'local', waiting: 0, lastSaved: null, syncNow: sync.syncNow }
     return {
-      state: syncState(data, trouble, waiting),
+      state: syncState(data, trouble),
       waiting,
       lastSaved: state.lastSaved,
       syncNow: sync.syncNow,
     }
-  }, [data, trouble, waiting])
+  }, [data, trouble])
 }
