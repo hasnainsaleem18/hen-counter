@@ -35,7 +35,7 @@ export interface Wanted {
 }
 
 export const HENS: Wanted = { kind: 'hen', modelClass: 14, maybe: 0.15, sure: 0.35 }
-export const EGGS: Wanted = { kind: 'egg', modelClass: 32, maybe: 0.4, sure: 0.4 }
+export const EGGS: Wanted = { kind: 'egg', modelClass: 32, maybe: 0.25, sure: 0.4 }
 
 /** Lowest score of a hen that is followed through a sweep: it is seen many times, so one faint look is fine. */
 export const SWEEP_MAYBE = 0.08

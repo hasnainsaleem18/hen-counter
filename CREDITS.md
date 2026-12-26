@@ -12,6 +12,7 @@ Public pictures used to train `hens.onnx` (resized, recoloured, darkened, blurre
 - Open Images V7, class "Chicken", https://storage.googleapis.com/openimages/web/index.html. Boxes and outlines by Google LLC, CC BY 4.0. Photos by their authors, CC BY 2.0
 - "Laying hens" by abdulmalikbuna, https://www.kaggle.com/datasets/abdulmalikbuna/laying-hens, CC BY 4.0
 - "Chicken detection" by hayriyigit, https://www.kaggle.com/datasets/hayriyigit/chicken-detection, CC BY 4.0
+- "IOAI 2025 chicken counting data" by destinylesnowy, https://www.kaggle.com/datasets/destinylesnowy/ioai-2025-chicken-counting-data, CC BY 4.0
 - Eggs: "Detect egg" by nguynchiuvn, https://www.kaggle.com/datasets/nguynchiuvn/detect-egg, CC BY 4.0
 - Eggs: "Egg Detection" by uzairahmad1434, https://www.kaggle.com/datasets/uzairahmad1434/egg-detection
 - Eggs: "Huevos de gallina" by jonathanaguilara, https://www.kaggle.com/datasets/jonathanaguilara/huevos-de-gallina, MIT
