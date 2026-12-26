@@ -1,0 +1,47 @@
+name: Something is wrong
+description: A wrong count, a broken button, a crash
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Please leave out names, email addresses, and pictures that show people or your home.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Open Count
+        2. Press ...
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options: [Counting, Records, Screens, Accounts and sharing, Something else]
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and browser
+      placeholder: iPhone XR with Safari, or Galaxy A54 with Chrome
+    validations:
+      required: true
+  - type: input
+    id: numbers
+    attributes:
+      label: For a wrong count, what did it say and what is the real number?
+      placeholder: It said 55, there are 58
