@@ -93,6 +93,10 @@ jobs:
           mkdir -p public/model
           curl --fail --silent --show-error --location --retry 3 --output public/model/hens.onnx "$FILE"
           echo "$SHA256  public/model/hens.onnx" | sha256sum --check
+          # The app refuses a file of another size, so it has to know the size of this one.
+          jq --arg sha256 "$SHA256" --argjson bytes "$(wc -c < public/model/hens.onnx)" \
+            '.files[0] += {sha256: $sha256, bytes: $bytes}' model.json > model.tmp
+          mv model.tmp model.json
       - name: Tests in Chrome
         run: npm run test:e2e
       - name: Keep the recordings of failed tests
