@@ -27,7 +27,11 @@ export function SignUpPage() {
   return (
     <PlainPage
       title="New account"
-      intro={sheds.length > 0 ? 'What you saved on this phone comes with you.' : 'Your family sees the same numbers.'}
+      intro={
+        sheds.length > 0
+          ? 'What you saved on this phone comes with you.'
+          : 'Your records are safe if this phone breaks.'
+      }
     >
       <form className={styles.form} onSubmit={(event) => void submit(event)}>
         <div className={styles.fields}>

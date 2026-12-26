@@ -3,7 +3,6 @@
   color-scheme: light dark;
 
   --green: #0f3d2a; /* painted planks */
-  --green-ink: #14533a;
   --straw: #ffc629; /* main buttons, today, eggs */
   --comb: #c93221; /* warnings while recording */
   --ink: #14211a;
@@ -19,11 +18,9 @@
   --day-now: light-dark(#0f3d2a, #7fd6a8);
   --day-now-ink: light-dark(#ffffff, #14211a);
   --bar: light-dark(#2b7a54, #3f9a6d);
-  --bar-quiet: light-dark(#bfd3c4, #2f5a43);
   --menu-now: light-dark(#ffc629, #2b4a39);
   --warn: light-dark(#fff0c2, #33290a);
   --warn-ink: light-dark(#4d3800, #ffe39a);
-  --warn-line: light-dark(#b87900, #d9a321);
   --wrong: light-dark(#b02a1a, #ff9d8c);
 
   /* On the painted planks and on top of pictures: the same by day and by night. */

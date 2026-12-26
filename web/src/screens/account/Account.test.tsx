@@ -85,10 +85,10 @@ describe('sign in', () => {
   })
 
   it('takes the way back along to the page for a new account', async () => {
-    await openApp('/sign-in?next=/join/abc')
+    await openApp('/sign-in?next=/history/2026-12-25')
     expect(screen.getByRole('link', { name: 'Make a new account' })).toHaveAttribute(
       'href',
-      '/sign-up?next=%2Fjoin%2Fabc',
+      '/sign-up?next=%2Fhistory%2F2026-12-25',
     )
   })
 })

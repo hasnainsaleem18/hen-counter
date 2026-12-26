@@ -11,18 +11,16 @@ interface Props {
   intro?: ReactNode
   /** The white hen looks around the corner. */
   hen?: boolean
-  /** For a page that fills itself later: a screen reader hears the new heading. */
-  live?: boolean
   children: ReactNode
 }
 
-/** A page without the menu: signing in, setting up a shed, joining one. */
-export function PlainPage({ title, sign, intro, hen, live, children }: Props) {
+/** A page without the menu: signing in, setting up a shed. */
+export function PlainPage({ title, sign, intro, hen, children }: Props) {
   return (
     <main className={styles.page}>
       <header className={classes('planks', styles.head, hen && styles.withHen)}>
         {hen && <Hen className={styles.hen} />}
-        <Heading title={title} live={live} className={styles.title}>
+        <Heading title={title} className={styles.title}>
           {sign ?? title}
         </Heading>
         {intro && <p className={styles.intro}>{intro}</p>}

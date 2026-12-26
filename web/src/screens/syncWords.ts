@@ -23,6 +23,8 @@ const small = (state: SyncApi['state'], waiting: number): Omit<SyncWords, 'signI
       return { icon: 'offline', short: waiting > 0 ? `No internet, ${waiting} waiting` : 'No internet' }
     case 'problem':
       return { icon: 'offline', short: waiting > 0 ? `${waiting} not sent yet` : 'Not sent yet' }
+    case 'gone':
+      return { icon: 'warning', short: 'Not in your account' }
   }
 }
 
@@ -51,5 +53,7 @@ export function syncSentence({ state, waiting, lastSaved }: SyncApi, now: number
       return `No internet. ${safe}`
     case 'problem':
       return `Not everything could be sent. ${safe}`
+    case 'gone':
+      return 'This shed is not in your account any more. To keep its records, download a backup on the Shed page first.'
   }
 }

@@ -30,7 +30,8 @@ export interface HenRecord {
 export type Snapshot = Pick<HenRecord, 'kind' | 'n' | 'byHand' | 'day' | 'at'>
 
 /** Every call that can go wrong for a reason a person should read returns this. */
-export type Outcome<T = undefined> = { ok: true; value: T } | { ok: false; message: string; fields?: Record<string, string> }
+export type Outcome<T = undefined> =
+  { ok: true; value: T } | { ok: false; message: string; fields?: Record<string, string> }
 
 export interface SessionApi {
   status: 'loading' | 'guest' | 'signed-in' | 'expired'
@@ -99,8 +100,11 @@ export interface Actions {
 }
 
 export interface SyncApi {
-  /** local: no account, records stay on this phone. */
-  state: 'local' | 'saved' | 'saving' | 'offline' | 'problem'
+  /**
+   * local: no account, records stay on this phone.
+   * gone: this shed is not in the account any more; syncNow takes it off this phone.
+   */
+  state: 'local' | 'saved' | 'saving' | 'offline' | 'problem' | 'gone'
   waiting: number
   lastSaved: number | null
   syncNow(): Promise<void>

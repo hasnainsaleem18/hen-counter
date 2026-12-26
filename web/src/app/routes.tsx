@@ -65,10 +65,6 @@ export const routes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('@/screens/shed/NewShedPage')).NewShedPage }),
       },
       {
-        path: 'join/:token',
-        lazy: async () => ({ Component: (await import('@/screens/shed/JoinPage')).JoinPage }),
-      },
-      {
         path: 'sign-in',
         lazy: async () => ({ Component: (await import('@/screens/account/SignInPage')).SignInPage }),
       },

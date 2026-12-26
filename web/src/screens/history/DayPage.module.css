@@ -13,6 +13,9 @@
   color: var(--on-green);
   font-weight: 600;
 }
+.shed {
+  overflow-wrap: anywhere;
+}
 .title {
   margin-top: 18px;
   font-size: min(2.625rem, 10.2vw);
@@ -61,7 +64,7 @@
   font-weight: 700;
   line-height: 1.25;
 }
-.by {
+.at {
   color: var(--soft);
   font-size: var(--size-small);
   line-height: 1.3;

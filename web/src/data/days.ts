@@ -18,8 +18,6 @@ export const dayOf = (ms: number): string => text(new Date(ms))
 
 export const addDays = (day: string, days: number): string => text(at(day, days, 12))
 
-export const startOf = (day: string): number => at(day, 0, 0).getTime()
-
 export const noonOf = (day: string): number => at(day, 0, 12).getTime()
 
 export const endOf = (day: string): number => at(day, 1, 0).getTime() - 1

@@ -7,9 +7,6 @@ interface Props {
   thing: string
   value: number
   min?: number
-  max?: number
-  size?: 'middle' | 'large'
-  describedBy?: string
   onChange(value: number): void
 }
 
@@ -17,18 +14,9 @@ interface Props {
 export const MOST = 100_000
 
 /** A number that can be changed one by one, or typed. */
-export function NumberField({
-  label,
-  thing,
-  value,
-  min = 0,
-  max = MOST,
-  size = 'large',
-  describedBy,
-  onChange,
-}: Props) {
+export function NumberField({ label, thing, value, min = 0, onChange }: Props) {
   const [typing, setTyping] = useState<string | null>(null)
-  const inside = (n: number) => Math.min(max, Math.max(min, n))
+  const inside = (n: number) => Math.min(MOST, Math.max(min, n))
 
   const type = (text: string) => {
     const digits = text.replace(/\D/g, '').slice(0, 6)
@@ -43,16 +31,15 @@ export function NumberField({
   return (
     <Stepper
       thing={thing}
-      size={size}
+      size="large"
       loud
       canLess={value > min}
-      canMore={value < max}
+      canMore={value < MOST}
       onLess={() => step(-1)}
       onMore={() => step(1)}
     >
       <input
         aria-label={label}
-        aria-describedby={describedBy}
         inputMode="numeric"
         autoComplete="off"
         value={typing ?? String(value)}

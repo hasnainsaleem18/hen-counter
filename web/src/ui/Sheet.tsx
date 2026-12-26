@@ -18,10 +18,11 @@ export function Sheet({ title, children, onClose }: Props) {
     const box = dialog.current
     if (!box) return
     box.showModal()
-    heading.current?.focus()
     // Closing it hands the focus back to the button that opened it.
     return () => box.close()
   }, [])
+  // Another title is another question in the same sheet. A screen reader starts there again.
+  useLayoutEffect(() => heading.current?.focus(), [title])
 
   return (
     <dialog

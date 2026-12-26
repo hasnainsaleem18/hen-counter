@@ -8,7 +8,6 @@ vi.mock('@/counter', () => import('../testing/counter'))
 setUpScreens()
 
 const start = () => screen.getByRole('button', { name: 'Start' })
-const hens = () => screen.getByRole('textbox', { name: 'How many hens live in it now?' })
 const backupFile = () => new File(['{}'], 'hens.json', { type: 'application/json' })
 
 describe('the first shed', () => {
@@ -22,13 +21,12 @@ describe('the first shed', () => {
       data.sheds = { ...data.sheds, sheds: [shed], current: shed }
     })
 
-  it('is made with a name and the number of hens, then the person can count', async () => {
+  it('is made with a name, then the person can count', async () => {
     const { user, address } = await openApp('/new-shed')
     expect(screen.getByRole('textbox', { name: 'What do you call it?' })).toHaveValue('Home shed')
-    await user.click(hens())
-    await user.keyboard('58')
+    expect(screen.getByText('Give it a name, then you can count.')).toBeInTheDocument()
     await user.click(start())
-    expect(data.sheds.create).toHaveBeenCalledWith('Home shed', 58)
+    expect(data.sheds.create).toHaveBeenCalledWith('Home shed')
     // It is made, but the app does not show it yet. Leaving now would lead straight back here.
     expect(address()).toBe('/new-shed')
     expect(start()).toBeDisabled()
@@ -48,24 +46,22 @@ describe('the first shed', () => {
     expect(screen.getByRole('textbox', { name: 'What do you call it?' })).toHaveValue('')
   })
 
-  it('says what is missing', async () => {
+  it('asks for a name', async () => {
     const { user } = await openApp('/new-shed')
     await user.clear(screen.getByRole('textbox', { name: 'What do you call it?' }))
     await user.click(start())
     expect(screen.getByText('Give it a name.')).toBeInTheDocument()
-    expect(screen.getByText('Say how many hens you have.')).toBeInTheDocument()
     expect(data.sheds.create).not.toHaveBeenCalled()
   })
 
-  it('takes the old records instead of a number', async () => {
+  it('takes the old records along', async () => {
     const backup = { name: 'Old shed', records: [record({}), record({ id: 'r9' })] }
     data.readBackup.mockResolvedValueOnce({ ok: true, value: backup })
     const { user, address } = await openApp('/new-shed')
     await user.upload(screen.getByLabelText('Choose the backup file'), backupFile())
     expect(await screen.findByRole('heading', { name: '2 old records found' })).toBeInTheDocument()
-    expect(screen.queryByRole('textbox', { name: 'How many hens live in it now?' })).toBeNull()
     await user.click(start())
-    expect(data.sheds.create).toHaveBeenCalledWith('Old shed', null)
+    expect(data.sheds.create).toHaveBeenCalledWith('Old shed')
     await waitFor(() => expect(data.bringBack).toHaveBeenCalledWith('s2', backup))
     await shedArrives('Old shed')
     await waitFor(() => expect(address()).toBe('/'))
@@ -76,7 +72,7 @@ describe('the first shed', () => {
     const { user } = await openApp('/new-shed')
     await user.upload(screen.getByLabelText('Choose the backup file'), backupFile())
     expect(await screen.findByRole('alert')).toHaveTextContent('This file is not a backup of the hen counter.')
-    expect(hens()).toBeInTheDocument()
+    expect(start()).toBeEnabled()
   })
 
   it('lets a person sign in who has an account', async () => {

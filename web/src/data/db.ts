@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { HenRecord, LogLine, Shed, Snapshot, User } from './types.ts'
+import type { HenRecord, Shed, Snapshot, User } from './types.ts'
 
 export interface StoredShed extends Shed {
   /** The highest `rev` this phone has seen. */
@@ -10,8 +10,8 @@ export interface StoredShed extends Shed {
   guest: boolean
   /** The new name was not sent yet. */
   renamed: boolean
-  /** refused: the server took back a change. removed: the person cannot open this shed any more. */
-  problem: 'refused' | 'removed' | null
+  /** refused: the server did not take a change. gone: the shed is not in this account any more. */
+  problem: 'refused' | 'gone' | null
 }
 
 /** A change that the server has not confirmed yet. */
@@ -22,10 +22,7 @@ export interface Waiting {
   recordId: string
   /** null deletes the record. */
   data: Snapshot | null
-  undoes: string | null
   at: number
-  by: string | null
-  byName: string | null
   /** It left the phone at least once, so the server may already have it: it must never be altered again. */
   tried: boolean
   /** Until then, more eggs may be added to this change instead of making a new one. 0: never. */
@@ -54,7 +51,6 @@ export class HenDb extends Dexie {
   declare records: Table<HenRecord, InShed>
   /** What the server last said about each record. */
   declare known: Table<HenRecord, InShed>
-  declare log: Table<LogLine, InShed>
   declare outbox: Table<Waiting, number, Omit<Waiting, 'seq'>>
 
   constructor(name = 'hen-counter') {
@@ -64,7 +60,6 @@ export class HenDb extends Dexie {
       sheds: 'id',
       records: '[shedId+id], shedId, [shedId+day], [shedId+at]',
       known: '[shedId+id], shedId',
-      log: '[shedId+id], shedId, [shedId+undoes], [shedId+after.day], [shedId+before.day]',
       outbox: '++seq, shedId, [shedId+recordId]',
     })
   }
@@ -84,18 +79,11 @@ export class HenDb extends Dexie {
     })
   }
 
-  /** The changes of one day's records. An edit has the day in both places, so `before` only matters for a delete. */
-  async linesOf(shedId: string, day: string): Promise<LogLine[]> {
-    const written = this.log.where('[shedId+after.day]').equals([shedId, day])
-    const deleted = this.log.where('[shedId+before.day]').equals([shedId, day])
-    return [...(await written.toArray()), ...(await deleted.filter((l) => l.after === null).toArray())]
-  }
-
   /** Takes a shed and everything in it off this phone. */
   forget(shedId: string): Promise<void> {
     return this.inOneStep(async () => {
       await this.sheds.delete(shedId)
-      for (const table of [this.records, this.known, this.log, this.outbox] as Table[]) {
+      for (const table of [this.records, this.known, this.outbox] as Table[]) {
         await table.where('shedId').equals(shedId).delete()
       }
     })

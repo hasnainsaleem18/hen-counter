@@ -84,7 +84,7 @@ Base path `/api`. JSON in, JSON out. Errors: `{ "message": "...", "errors": { "f
 ```
 
 - Each shed has a counter `rev`. Every applied change adds one, under a lock on the shed, and stamps the record. `cursor` is the highest `rev` the phone has seen. The answer holds everything after it, at most 500 revs; `more` says to ask again.
-- A cursor higher than the shed's `rev` can only happen after the server was brought back from a backup. The answer then starts from the beginning.
+- A cursor higher than the shed's `rev` can only happen after the server was brought back from a backup. The answer then starts from the beginning and holds a lower cursor. That tells the phone to fetch everything, compare, and send what the server lost as new changes.
 - A change id seen before in this shed is answered as applied and changes nothing.
 - Reasons to refuse: `invalid` (breaks a rule in this file), `unknown_record` (delete of a record that does not exist). A refused change does not stop the others.
 - `at` more than one day in the future is `invalid`.

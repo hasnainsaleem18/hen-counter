@@ -26,7 +26,7 @@ const two = (n: number) => String(n).padStart(2, '0')
 const dateOf = (day: string) => new Date(`${day}T12:00:00`)
 
 export const number = (n: number) => n.toLocaleString('en')
-export const countOf = (n: number, one: string, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`
+export const countOf = (n: number, one: string) => `${number(n)} ${n === 1 ? one : `${one}s`}`
 
 export const dayOf = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 
@@ -43,7 +43,6 @@ export function dayAfter(day: string, days: number): string {
 }
 
 export const weekday = (day: string) => WEEKDAYS[dateOf(day).getDay()] ?? ''
-export const shortDay = (day: string) => weekday(day).slice(0, 3)
 /** How many days after Monday, 0 to 6. */
 export const daysAfterMonday = (day: string) => (dateOf(day).getDay() + 6) % 7
 export const longDate = (day: string) => `${dateOf(day).getDate()} ${MONTHS[dateOf(day).getMonth()]}`

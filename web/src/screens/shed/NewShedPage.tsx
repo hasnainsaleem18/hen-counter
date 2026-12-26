@@ -4,7 +4,6 @@ import { bringBack, readBackup, useSession, useSheds } from '@/data'
 import type { Backup } from '@/data/types'
 import { Button, FileButton } from '@/ui/Button'
 import { Field } from '@/ui/Field'
-import { NumberField } from '@/ui/NumberField'
 import { Waiting } from '@/ui/Waiting'
 import { Wrong } from '@/ui/Wrong'
 import { countOf } from '@/ui/words'
@@ -28,13 +27,11 @@ function NewShed({ first }: { first: boolean }) {
   const making = useSaving()
   const reading = useSaving()
   const [name, setName] = useState(first ? 'Home shed' : '')
-  const [hens, setHens] = useState(0)
   const [backup, setBackup] = useState<Backup | null>(null)
   const [tried, setTried] = useState(false)
   const [made, setMade] = useState<string | null>(null)
   useGoWhen(made !== null && current?.id === made, '/')
   const nameless = name.trim() === ''
-  const henless = hens === 0 && !backup
 
   const open = (file: File) =>
     reading.run(async () => {
@@ -48,9 +45,9 @@ function NewShed({ first }: { first: boolean }) {
   const start = async (event: SubmitEvent) => {
     event.preventDefault()
     setTried(true)
-    if (nameless || henless) return
+    if (nameless) return
     await making.run(async () => {
-      const shed = await create(name.trim(), backup ? null : hens)
+      const shed = await create(name.trim())
       if (backup) await bringBack(shed.id, backup)
       setMade(shed.id)
     })
@@ -59,7 +56,7 @@ function NewShed({ first }: { first: boolean }) {
   return (
     <PlainPage
       title={first ? 'Your shed' : 'Another shed'}
-      intro={backup ? 'Your old records are ready.' : 'Two questions, then you can count.'}
+      intro={backup ? 'Your old records are ready.' : 'Give it a name, then you can count.'}
     >
       <form className={styles.form} onSubmit={(event) => void start(event)}>
         <Field
@@ -70,23 +67,6 @@ function NewShed({ first }: { first: boolean }) {
           wrong={tried && nameless ? 'Give it a name.' : undefined}
           onChange={setName}
         />
-
-        {!backup && (
-          <section className={styles.hens}>
-            <h2>How many hens live in it now?</h2>
-            <NumberField
-              label="How many hens live in it now?"
-              thing="hen"
-              value={hens}
-              describedBy="hens-help"
-              onChange={setHens}
-            />
-            <p id="hens-help" className={styles.help}>
-              Tap the number to type it.
-            </p>
-            <Wrong>{tried && henless ? 'Say how many hens you have.' : null}</Wrong>
-          </section>
-        )}
 
         <section className={styles.old}>
           {backup ? (

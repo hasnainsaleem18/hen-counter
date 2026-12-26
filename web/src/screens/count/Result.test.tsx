@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CountResult } from '@/counter/types'
-import { fake, result } from '../testing/counter'
+import { dot, fake, result } from '../testing/counter'
 import { data } from '../testing/data'
 import { openApp, setUpScreens } from '../testing/open'
 
@@ -31,20 +31,23 @@ function tapPicture(x: number, y: number) {
 }
 
 describe('the number', () => {
-  it('stands next to the hens that live here', async () => {
+  it('is large, with its words', async () => {
     await openResult()
-    number(/^56 of 58 hens seen 2 not seen\. Look in the baskets and behind the drinker\.$/)
+    number(/^56 hens seen$/)
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
   })
 
   it('goes up with hidden hens that the person sees', async () => {
     const { user } = await openResult()
     await user.click(button('One hidden hen more'))
-    number(/57 of 58 hens seen 1 not seen/)
-    await user.click(button('One hidden hen more'))
-    number(/58 of 58 hens seen All your hens are here/)
+    number(/^57 hens seen$/)
     await user.click(button('One hidden hen less'))
-    number(/^57/)
+    number(/^56 hens seen$/)
+  })
+
+  it('has its own word for one hen', async () => {
+    await openResult(result({ dots: [dot(1)] }))
+    number(/^1 hen seen$/)
   })
 
   it('says when the pictures were not good enough', async () => {
@@ -162,37 +165,18 @@ describe('checking', () => {
 })
 
 describe('saving', () => {
-  it('saves hens, those added by hand and eggs, and goes to today', async () => {
+  it('saves hens, those added by hand and eggs, and goes straight to today', async () => {
     const { user, address } = await openResult()
     await user.click(button('One hidden hen more'))
     await user.click(button('Save'))
-    expect(data.actions.saveCount).toHaveBeenCalledWith({ hens: 57, byHand: 1, eggs: 1, extra: 0 })
-    await waitFor(() => expect(address()).toBe('/today'))
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it.each([
-    ['Yes, I have 56 hens now', 3],
-    ['No, keep my total', 0],
-  ])('asks about new hens when there are more than the total: %s', async (answer, extra) => {
-    data.today!.total = 53
-    const { user, address } = await openResult()
-    number(/56 of 53 hens seen 3 more than your total/)
-    await user.click(button('Save'))
-    expect(screen.getByRole('dialog', { name: '3 more than your total' })).toHaveTextContent('Did you get new hens?')
-    expect(data.actions.saveCount).not.toHaveBeenCalled()
-    await user.click(button(answer))
-    expect(data.actions.saveCount).toHaveBeenCalledWith({ hens: 56, byHand: 0, eggs: 1, extra })
+    expect(data.actions.saveCount).toHaveBeenCalledWith({ hens: 57, byHand: 1, eggs: 1 })
     await waitFor(() => expect(address()).toBe('/today'))
   })
 
-  it('goes back to the result from that question', async () => {
-    data.today!.total = 53
-    const { user } = await openResult()
-    await user.click(button('Save'))
-    await user.click(button('Go back'))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    number(/^56/)
+  it('waits for the records of the shed, which say how many eggs are saved already', async () => {
+    data.today = undefined
+    await openResult()
+    expect(button('Save')).toBeDisabled()
   })
 
   it('keeps the count and says why when it could not be saved', async () => {

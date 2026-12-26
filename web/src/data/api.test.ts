@@ -81,7 +81,7 @@ describe('what can go wrong', () => {
     ])
     expect(await said(new Error('timed out'))).toContain('offline')
     expect(await said(json(401, { message: 'Unauthenticated.' }))).toEqual(['signed-out', 'Sign in to go on.'])
-    expect(await said(json(403, {}))).toEqual(['refused', 'You are not allowed to do this.'])
+    expect(await said(json(422, {}))).toEqual(['refused', 'The server did not accept this.'])
     expect(await said(json(404, {}))).toEqual(['not-found', 'This does not exist any more.'])
     expect(await said(json(429, {}))).toEqual(['busy', 'Too many tries. Wait a minute and try again.'])
     expect(await said(json(500, { message: 'SQLSTATE' }))).toEqual([
@@ -103,10 +103,6 @@ describe('what can go wrong', () => {
     expect(await failure(server([json(422, { message: 'Wrong.' })]).api.login('a', 'b'))).toMatchObject({
       message: 'Wrong.',
     })
-    expect(await said(json(403, { message: 'Only the owner can do this.' }))).toEqual([
-      'refused',
-      'Only the owner can do this.',
-    ])
   })
 
   it('does not take a page of the Wi-Fi network or of a broken server for an answer', async () => {
@@ -118,88 +114,43 @@ describe('what can go wrong', () => {
 })
 
 describe('the calls', () => {
-  const shed = { id: 's1', name: 'Home shed', role: 'owner', people: 2 }
+  const shed = { id: 's1', name: 'Home shed' }
 
   it('read and write what the contract says', async () => {
-    const { api, asked } = server([
-      json(200, { user, sheds: [shed] }),
-      json(201, { shed }),
-      json(200, { shed }),
-      json(200, { people: [{ id: 'u1', name: 'Sara', role: 'owner' }] }),
-      nothing(),
-      nothing(),
-      json(201, { token: 'abc', expires_at: 1798884000000 }),
-      json(200, { shed: 'Home shed', from: 'Sara', role: 'viewer' }),
-      json(200, { shed }),
-    ])
+    const { api, asked } = server([json(200, { user, sheds: [shed] }), json(201, { shed }), json(200, { shed })])
     expect(await api.me()).toEqual({ user, sheds: [shed] })
     expect(await api.createShed('s1', 'Home shed')).toEqual(shed)
     expect(await api.renameShed('s1', 'New')).toEqual(shed)
-    expect(await api.people('s1')).toEqual([{ id: 'u1', name: 'Sara', role: 'owner' }])
-    await api.setRole('s1', 'u2', 'viewer')
-    await api.removePerson('s1', 'u2')
-    expect(await api.invite('s1', 'viewer')).toEqual({ token: 'abc', expiresAt: 1798884000000 })
-    expect(await api.lookUpInvite('a/b')).toEqual({ shed: 'Home shed', from: 'Sara', role: 'viewer' })
-    expect(await api.acceptInvite('abc')).toEqual(shed)
-    expect(asked.map((a) => a.call)).toEqual([
-      'GET /api/me',
-      'POST /api/sheds',
-      'PATCH /api/sheds/s1',
-      'GET /api/sheds/s1/people',
-      'PATCH /api/sheds/s1/people/u2',
-      'DELETE /api/sheds/s1/people/u2',
-      'POST /api/sheds/s1/invites',
-      'GET /api/invites/a%2Fb',
-      'POST /api/invites/abc/accept',
-    ])
+    expect(asked.map((a) => a.call)).toEqual(['GET /api/me', 'POST /api/sheds', 'PATCH /api/sheds/s1'])
   })
 
-  it('translate changes, records and log lines', async () => {
+  it('translate changes and records', async () => {
     const eggs = { kind: 'eggs', n: 2, by_hand: 0, day: '2026-12-26', at: 5 }
-    const who = { by: 'u1', by_name: 'Sara' }
     const { api, asked } = server([
       json(200, {
         applied: ['c1'],
         refused: [{ id: 'c2', reason: 'invalid' }],
-        records: [{ id: 'r1', ...eggs, ...who, deleted: false, rev: 7 }],
-        log: [
-          { id: 'c1', record: 'r1', action: 'add', before: null, after: eggs, undoes: null, ...who, at: 6, rev: 7 },
-        ],
+        records: [{ id: 'r1', ...eggs, deleted: false, rev: 7 }],
         cursor: 7,
         more: false,
       }),
     ])
     const data = { kind: 'eggs' as const, n: 2, byHand: 0, day: '2026-12-26', at: 5 }
     const answer = await api.sync('s1', 3, [
-      { id: 'c1', recordId: 'r1', at: 6, undoes: null, data },
-      { id: 'c2', recordId: 'r2', at: 6, undoes: 'c1', data: null },
+      { id: 'c1', recordId: 'r1', at: 6, data },
+      { id: 'c2', recordId: 'r2', at: 6, data: null },
     ])
     expect(asked[0]!.body).toEqual({
       cursor: 3,
       changes: [
-        { id: 'c1', record: 'r1', action: 'put', at: 6, undoes: null, data: eggs },
-        { id: 'c2', record: 'r2', action: 'delete', at: 6, undoes: 'c1', data: null },
+        { id: 'c1', record: 'r1', action: 'put', at: 6, data: eggs },
+        { id: 'c2', record: 'r2', action: 'delete', at: 6, data: null },
       ],
     })
-    const by = { by: 'u1', byName: 'Sara' }
     expect(answer).toEqual({
       applied: ['c1'],
       refused: ['c2'],
-      records: [{ id: 'r1', shedId: 's1', ...data, ...by, deleted: false, rev: 7 }],
-      log: [
-        {
-          id: 'c1',
-          shedId: 's1',
-          recordId: 'r1',
-          action: 'add',
-          before: null,
-          after: data,
-          undoes: null,
-          ...by,
-          at: 6,
-          rev: 7,
-        },
-      ],
+      records: [{ id: 'r1', shedId: 's1', ...data, deleted: false, rev: 7 }],
       cursor: 7,
       more: false,
     })

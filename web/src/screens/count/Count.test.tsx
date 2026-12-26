@@ -60,15 +60,6 @@ describe('start', () => {
     await act(async () => loaded())
     expect(words).not.toBeInTheDocument()
   })
-
-  it('lets a person who may only look go to the numbers instead', async () => {
-    data.sheds.canEdit = false
-    await openApp('/')
-    expect(screen.queryByRole('button', { name: 'Start counting' })).toBeNull()
-    expect(screen.getByText(/Ask the owner/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See today' })).toHaveAttribute('href', '/today')
-    expect(fake.counter.prepare).not.toHaveBeenCalled()
-  })
 })
 
 describe('recording', () => {
@@ -195,7 +186,7 @@ describe('leaving a count that was not saved', () => {
     fake.counter.countFile.mockResolvedValueOnce(result())
     const app = await openApp('/today', '/')
     await app.user.upload(screen.getByLabelText('Saved video or photo'), video)
-    await screen.findByRole('heading', { name: /56 of 58 hens seen/ })
+    await screen.findByRole('heading', { name: /56 hens seen/ })
     return app
   }
 
@@ -205,7 +196,7 @@ describe('leaving a count that was not saved', () => {
     const question = screen.getByRole('dialog', { name: 'Throw away this count?' })
     expect(question).toHaveTextContent('56 hens and 1 egg counted, not saved yet.')
     await user.click(within(question).getByRole('button', { name: 'Keep it' }))
-    expect(screen.getByRole('heading', { name: /56 of 58/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /56 hens seen/ })).toBeInTheDocument()
     await user.click(button('Close'))
     await user.click(button('Throw it away'))
     expect(screen.getByRole('heading', { name: 'Count the hens' })).toBeInTheDocument()

@@ -51,10 +51,6 @@
   background: var(--ink);
   color: #fff;
 }
-.paper {
-  background: #fff;
-  color: var(--ink);
-}
 .plain {
   background: var(--ground);
   color: var(--text);

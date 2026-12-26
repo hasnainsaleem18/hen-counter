@@ -1,8 +1,0 @@
-.account {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.account p {
-  margin-bottom: 6px;
-}

@@ -7,7 +7,6 @@ import { Waiting } from '@/ui/Waiting'
 import { isDay, monthAfter, monthKey, monthName, monthOf, number, type YearMonth } from '@/ui/words'
 import { Calendar } from './Calendar'
 import styles from './HistoryPage.module.css'
-import { MonthBars } from './MonthBars'
 
 export function HistoryPage() {
   const day = useToday()?.day
@@ -33,7 +32,7 @@ function MonthPage({ shown, now, today, go }: MonthPageProps) {
   const isNow = monthKey(shown) === monthKey(now)
   const name = monthName(shown, today)
   return (
-    <main className={styles.history}>
+    <main>
       <header className={`planks ${styles.head}`}>
         <div className={styles.top}>
           <Heading title={name} live className={styles.title}>
@@ -59,7 +58,6 @@ function MonthPage({ shown, now, today, go }: MonthPageProps) {
       </header>
       {month && (
         <div className={styles.body}>
-          <MonthBars month={month} today={today} />
           <Calendar days={month.days} today={today} />
         </div>
       )}

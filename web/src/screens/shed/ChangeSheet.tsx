@@ -6,7 +6,7 @@ import { SaveSheet } from '../SaveSheet'
 
 /** Another shed, or another name for this one. */
 export function ChangeSheet({ onClose }: { onClose(): void }) {
-  const { sheds, current, canEdit, choose, rename } = useSheds()
+  const { sheds, current, choose, rename } = useSheds()
   const [id, setId] = useState(current?.id ?? '')
   const [name, setName] = useState(current?.name ?? '')
   if (!current) return null
@@ -32,9 +32,7 @@ export function ChangeSheet({ onClose }: { onClose(): void }) {
           onChange={setId}
         />
       )}
-      {same && canEdit && (
-        <Field label="What do you call it?" value={name} maxLength={60} autoComplete="off" onChange={setName} />
-      )}
+      {same && <Field label="What do you call it?" value={name} maxLength={60} autoComplete="off" onChange={setName} />}
     </SaveSheet>
   )
 }
