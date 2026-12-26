@@ -4,7 +4,6 @@ import { phone } from './phone.ts'
 import type { Backup } from './types.ts'
 
 export { useActions, useDay, useMonth, useSheds, useSync, useToday } from './hooks.ts'
-export { acceptInvite, lookUpInvite, usePeople } from './people.ts'
 export { DataProvider, useSession } from './session.tsx'
 export { readBackup } from './backup.ts'
 

@@ -1,17 +1,15 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { MOST, NumberField } from './NumberField'
 
-afterEach(cleanup)
-
-function open(first: number, limits: { min?: number; max?: number } = {}) {
+function open(first: number, min?: number) {
   const Example = () => {
     const [value, setValue] = useState(first)
     return (
       <>
-        <NumberField label="Hens" thing="hen" value={value} onChange={setValue} {...limits} />
+        <NumberField label="Hens" thing="hen" value={value} onChange={setValue} min={min} />
         <output>{value}</output>
       </>
     )
@@ -59,19 +57,19 @@ describe('a number', () => {
     expect(value()).toBe(7)
   })
 
-  it('stays between its limits', async () => {
-    const { user, box, less, more, value } = open(1, { min: 1, max: 3 })
+  it('never gets smaller than its least', async () => {
+    const { user, box, less, value } = open(1, 1)
     expect(less).toBeDisabled()
     await user.click(box)
-    await user.keyboard('9')
-    expect(value()).toBe(3)
-    expect(more).toBeDisabled()
+    await user.keyboard('0')
+    expect(value()).toBe(1)
   })
 
   it('never gets larger than a record can hold', async () => {
-    const { user, box, value } = open(1)
+    const { user, box, more, value } = open(1)
     await user.click(box)
     await user.keyboard('99999999')
     expect(value()).toBe(MOST)
+    expect(more).toBeDisabled()
   })
 })

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { bringBack, makeBackup, readBackup } from './backup.ts'
 import { makeActions } from './actions.ts'
-import { dayOf } from './days.ts'
-import { eggsOn, missing, total } from './numbers.ts'
+import { dayOf, noonOf } from './days.ts'
+import { eggsOn, inOrder, lastCount } from './numbers.ts'
 import { createShed } from './sheds.ts'
 import { newDb, newShed, recordsOf } from './testing/shed.ts'
 import { OldStore } from './testing/old-store.ts'
@@ -29,12 +29,12 @@ const v2 = (...records: unknown[]) => ({ app: 'hen-counter', v: 2, shed: { name:
 
 describe('a backup file', () => {
   it('holds the shed and its records as the contract says, without deleted ones', async () => {
-    const { db, shedId } = await newShed(58)
+    const { db, shedId } = await newShed()
     const act = makeActions(db, shedId, () => undefined)
-    await act.saveCount({ hens: 57, byHand: 3, eggs: 0 })
-    await act.addHens(2)
-    const added = (await recordsOf(db, shedId)).find((r) => r.kind === 'new')!
-    await act.remove(added.id)
+    await act.saveCount({ hens: 57, byHand: 3, eggs: 6 })
+    await act.saveCount({ hens: 2, byHand: 0, eggs: 0 })
+    const wrong = (await recordsOf(db, shedId)).find((r) => r.n === 2)!
+    await act.remove(wrong.id)
 
     const { name, blob } = await makeBackup(db, shedId)
     expect(name).toBe(`hens-${dayOf(Date.now())}.json`)
@@ -45,20 +45,19 @@ describe('a backup file', () => {
   })
 
   it('gives another shed the same numbers', async () => {
-    const { db, shedId } = await newShed(58)
-    const act = makeActions(db, shedId, () => undefined)
-    await act.saveCount({ hens: 55, byHand: 3, eggs: 9 })
-    await act.foundHens(1)
+    const { db, shedId } = await newShed()
+    await makeActions(db, shedId, () => undefined).saveCount({ hens: 55, byHand: 3, eggs: 9 })
     const { blob } = await makeBackup(db, shedId)
     const backup = await read(await blob.text())
     expect(backup.name).toBe('Home shed')
 
     // Also on the same phone, where the first shed still has records with the same ids.
-    const copy = await createShed(db, 'Copy', null)
+    const copy = await createShed(db, 'Copy')
     await bringBack(db, copy.id, backup)
     for (const id of [shedId, copy.id]) {
       const records = await recordsOf(db, id)
-      expect([total(records), missing(records), eggsOn(records, dayOf(Date.now()))]).toEqual([58, 2, 9])
+      expect(lastCount(records)).toMatchObject({ n: 55, byHand: 3 })
+      expect(eggsOn(records, dayOf(Date.now()))).toBe(9)
     }
   })
 })
@@ -113,8 +112,8 @@ describe('reading a file', () => {
       { at: -1 },
       { at: 'yesterday' },
       { at: 1.5 },
-      { kind: 'died', by_hand: 0, n: 0 },
-      { kind: 'died', by_hand: 1 },
+      { kind: 'died', by_hand: 0 },
+      { kind: 'eggs', by_hand: 1 },
     ]
     for (const part of wrong) expect(await refused(v2({ ...record, ...part }))).toBe(BROKEN)
     expect(await refused(v2(record, record))).toBe(BROKEN)
@@ -152,48 +151,51 @@ describe('reading a file', () => {
 
 describe('bringing a backup back', () => {
   it('replaces what the shed holds, through changes that can be sent', async () => {
-    const { db, shedId } = await newShed(58)
-    const act = makeActions(db, shedId, () => undefined)
-    await act.saveCount({ hens: 50, byHand: 0, eggs: 4 })
+    const { db, shedId } = await newShed()
+    await makeActions(db, shedId, () => undefined).saveCount({ hens: 50, byHand: 0, eggs: 4 })
     await db.outbox.clear()
-    await bringBack(db, shedId, await read(v2({ ...record, kind: 'start', n: 20, by_hand: 0 })))
-    expect(await alive(db, shedId)).toMatchObject([{ id: ID, kind: 'start', n: 20 }])
+    await bringBack(db, shedId, await read(v2(record)))
+    expect(await alive(db, shedId)).toMatchObject([{ id: ID, kind: 'count', n: 56, byHand: 2 }])
     const sent = await db.outbox.toArray()
-    expect(sent.map((w) => w.data?.n ?? 'delete').sort()).toEqual([20, 'delete', 'delete', 'delete'])
+    expect(sent.map((w) => w.data?.n ?? 'delete').sort()).toEqual([56, 'delete', 'delete'])
   })
 
   it('twice changes nothing more', async () => {
-    const { db, shedId } = await newShed(null)
-    const backup = await read(v2({ ...record, kind: 'start', n: 20, by_hand: 0 }))
+    const { db, shedId } = await newShed()
+    const backup = await read(v2(record))
     await bringBack(db, shedId, backup)
     await bringBack(db, shedId, backup)
     expect(await db.outbox.count()).toBe(1)
-    expect(total(await recordsOf(db, shedId))).toBe(20)
+    expect(await recordsOf(db, shedId)).toMatchObject([{ n: 56 }])
   })
 
   it('brings back records that were deleted or edited since', async () => {
-    const { db, shedId } = await newShed(null)
-    const second = { ...record, id: ID.replace('01', '02'), kind: 'new', n: 5, by_hand: 0 }
-    const backup = await read(v2({ ...record, kind: 'start', n: 20, by_hand: 0 }, second))
+    const { db, shedId } = await newShed()
+    const second = { ...record, id: ID.replace('01', '02'), kind: 'eggs', n: 5, by_hand: 0 }
+    const backup = await read(v2(record, second))
     await bringBack(db, shedId, backup)
     const act = makeActions(db, shedId, () => undefined)
     await act.edit(ID, 30)
     await act.remove(second.id)
     await bringBack(db, shedId, backup)
-    expect(total(await recordsOf(db, shedId))).toBe(25)
+    expect((await alive(db, shedId)).map((r) => [r.kind, r.n])).toEqual([
+      ['count', 56],
+      ['eggs', 5],
+    ])
   })
 
   it('does all of it or nothing', async () => {
-    const { db, shedId } = await newShed(58)
+    const { db, shedId } = await newShed()
+    await makeActions(db, shedId, () => undefined).saveCount({ hens: 58, byHand: 0, eggs: 0 })
     vi.spyOn(db.outbox, 'bulkAdd').mockRejectedValue(new DOMException('full', 'QuotaExceededError'))
     await expect(bringBack(db, shedId, await read(v2(record)))).rejects.toThrow('The phone could not save this.')
-    expect(await alive(db, shedId)).toMatchObject([{ kind: 'start', n: 58 }])
+    expect(await alive(db, shedId)).toMatchObject([{ kind: 'count', n: 58 }])
   })
 
   it('refuses a file in which a record of this shed is something else', async () => {
-    const { db, shedId } = await newShed(null)
+    const { db, shedId } = await newShed()
     await bringBack(db, shedId, await read(v2(record)))
-    await expect(bringBack(db, shedId, await read(v2({ ...record, kind: 'start', by_hand: 0 })))).rejects.toThrow(
+    await expect(bringBack(db, shedId, await read(v2({ ...record, kind: 'eggs', by_hand: 0 })))).rejects.toThrow(
       'This backup is damaged, so it cannot be used.',
     )
   })
@@ -211,35 +213,31 @@ describe('a file of the old site', () => {
     for (let i = 0; i < steps; i += 1) {
       vi.setSystemTime(Date.now() + below(3) * 9 * 3600_000)
       const entry = store.log[below(store.log.length)]!
-      const start = store.log.find((e) => e.k === 'start')!
-      switch (below(9)) {
+      switch (below(8)) {
         case 0:
           store.add('new', 1 + below(4))
           break
         case 1:
-          if (store.total() > 0) store.add('died', 1 + below(Math.min(3, store.total())))
-          break
         case 2:
-          store.add('count', Math.max(0, store.total() - below(6)))
+          store.add('count', 40 + below(30))
           break
         case 3:
-          // "They died" and the count were saved in the same millisecond.
-          if (store.total() > 2) store.add('died', 2)
-          store.add('count', store.total())
+          // The old site saved several things in the same millisecond, here even two counts.
+          store.add('died', 2)
+          store.add('count', 40 + below(30))
+          store.add('count', 40 + below(30))
           break
         case 4:
-        case 5:
-          if (store.missing() > 0) store.add('found', store.missing())
+          store.add('found', 1 + below(4))
           break
-        case 6:
+        case 5:
           store.setEggs(store.day(Date.now()), below(30))
           break
-        case 7:
-          if (entry.k !== 'start' && entry.k !== 'new') store.del(entry.id)
-          else if (entry.k === 'new') store.edit(entry.id, entry.n + below(3))
+        case 6:
+          if (entry.k !== 'start') store.del(entry.id)
           break
-        case 8:
-          store.edit(start.id, start.n + below(5))
+        case 7:
+          store.edit(entry.id, entry.n + below(3))
       }
     }
   }
@@ -249,57 +247,64 @@ describe('a file of the old site', () => {
     const store = new OldStore()
     use(store, seed, 40)
     const { records } = await read(store.dump())
-    expect({ total: total(records), missing: missing(records) }).toEqual({
-      total: store.total(),
-      missing: store.missing(),
-    })
+    // The order here goes by time, so it must be the order of the old list.
+    const counts = [...records].sort(inOrder).filter((r) => r.kind === 'count')
+    expect(counts.map((r) => [r.n, r.day])).toEqual(store.counts().map((e) => [e.n, store.day(e.at)]))
+    expect(records.every((r) => r.kind === 'count' || r.kind === 'eggs')).toBe(true)
     const days = new Set(store.log.map((e) => store.day(e.at)))
     for (const day of days) expect(eggsOn(records, day)).toBe(store.eggs(day))
     for (const r of records) expect(r.at).toBeLessThanOrEqual(Date.now() + 1000)
     vi.useRealTimers()
   })
 
-  it('keeps its place in the day and the order of things saved in the same moment', async () => {
+  it('gives its counts and eggs, in order, and skips everything else', async () => {
     const at = new Date(2026, 11, 20, 18, 30).getTime()
     const log = [
       { id: 'a', at: at - 1000, k: 'start', n: 58 },
       { id: 'b', at, k: 'died', n: 2 },
       { id: 'c', at, k: 'count', n: 56 },
+      { id: 'd', at, k: 'count', n: 55 },
+      { id: 'e', at: at + 9, k: 'found', n: 1 },
+      { id: 'f', at: at + 9, k: 'new', n: 0 },
     ]
     const { name, records } = await read({ v: 1, log, eggs: { '2026-12-19': 12, '2026-12-20': 0 } })
     expect(name).toBeNull()
-    expect(missing(records)).toBe(0)
-    expect(records.map((r) => [r.kind, r.n, r.day])).toEqual([
-      ['start', 58, '2026-12-20'],
-      ['died', 2, '2026-12-20'],
-      ['count', 56, '2026-12-20'],
-      ['eggs', 12, '2026-12-19'],
+    expect(records.map((r) => [r.kind, r.n, r.day, r.at])).toEqual([
+      ['count', 56, '2026-12-20', at],
+      ['count', 55, '2026-12-20', at + 1],
+      ['eggs', 12, '2026-12-19', noonOf('2026-12-19')],
     ])
   })
 
   it('adds nothing twice, also not on two phones', async () => {
-    const old = { v: 1, log: [{ id: 'a', at: 1766217600000, k: 'start', n: 58 }], eggs: { '2026-12-19': 12 } }
+    const old = { v: 1, log: [{ id: 'a', at: 1766217600000, k: 'count', n: 58 }], eggs: { '2026-12-19': 12 } }
     const first = await read(old)
     expect(await read(old)).toEqual(first)
     const db = newDb()
-    const shed = await createShed(db, 'Home shed', null)
+    const shed = await createShed(db, 'Home shed')
     await bringBack(db, shed.id, first)
     await bringBack(db, shed.id, await read(old))
     expect(await db.outbox.count()).toBe(2)
     expect(await recordsOf(db, shed.id)).toHaveLength(2)
   })
 
-  it('leaves out records of nothing, which the old site allowed', async () => {
-    const log = [
-      { id: 'a', at: 1766217600000, k: 'start', n: 58 },
-      { id: 'b', at: 1766217600001, k: 'died', n: 0 },
-    ]
-    expect((await read({ v: 1, log, eggs: {} })).records).toHaveLength(1)
+  it('opens with nothing in it when there are no counts and no eggs', async () => {
+    const log = [{ id: 'a', at: 1766217600000, k: 'start', n: 58 }]
+    expect(await read({ v: 1, log, eggs: {} })).toEqual({ name: null, records: [] })
   })
 
   it('is checked just as strictly', async () => {
-    const entry = { id: 'a', at: 1766217600000, k: 'start', n: 58 }
-    const wrong = [{ n: -1 }, { n: 1.5 }, { n: 100_001 }, { k: 'eggs' }, { at: 'x' }, { id: 5 }, { at: -5 }]
+    const entry = { id: 'a', at: 1766217600000, k: 'count', n: 58 }
+    const wrong = [
+      { n: -1 },
+      { n: 1.5 },
+      { n: 100_001 },
+      { k: 'eggs' },
+      { k: 'cows' },
+      { at: 'x' },
+      { id: 5 },
+      { at: -5 },
+    ]
     for (const part of wrong) expect(await refused({ v: 1, log: [{ ...entry, ...part }], eggs: {} })).toMatch('damaged')
     expect(await refused({ v: 1, log: [entry, entry], eggs: {} })).toMatch('damaged')
     expect(await refused({ v: 1, log: [], eggs: { '2026-02-30': 1 } })).toMatch('damaged')

@@ -27,10 +27,21 @@ function useCanResetPassword(signedOut: boolean): boolean {
   const [can, setCan] = useState(false)
   useEffect(() => {
     if (!signedOut) return
-    const ask = () => void api.canSendMail().then(setCan, () => undefined)
+    let open = true
+    // An answer can come after the app was closed, when there is nothing left to tell.
+    const ask = () =>
+      void api.canSendMail().then(
+        (answer) => {
+          if (open) setCan(answer)
+        },
+        () => undefined,
+      )
     ask()
     window.addEventListener('online', ask)
-    return () => window.removeEventListener('online', ask)
+    return () => {
+      open = false
+      window.removeEventListener('online', ask)
+    }
   }, [signedOut])
   return can
 }

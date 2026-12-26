@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { signIn, signOut, signUp } from './account.ts'
 import { makeActions } from './actions.ts'
 import { createApi } from './api.ts'
-import { total } from './numbers.ts'
+import { lastCount } from './numbers.ts'
 import { allSheds, countWaiting, createShed } from './sheds.ts'
 import { createSync } from './sync.ts'
 import { breathe } from './testing/breathe.ts'
@@ -24,10 +24,14 @@ type Phone = ReturnType<typeof phone>
 const names = async (p: Phone) => (await allSheds(p.db)).map((s) => s.name)
 const ok = { ok: true, value: undefined }
 
+const count = (p: Phone, shedId: string, hens: number) =>
+  makeActions(p.db, shedId, () => undefined).saveCount({ hens, byHand: 0, eggs: 0 })
+
 /** Sara has an account with one shed, made on another phone. */
 async function sarasAccount() {
   const old = phone()
-  const shed = await createShed(old.db, 'Home shed', 58)
+  const shed = await createShed(old.db, 'Home shed')
+  await count(old, shed.id, 58)
   await signUp(old, 'Sara', 'sara@example.com', 'password')
   await old.sync.run()
   return shed.id
@@ -37,7 +41,8 @@ const signInAsSara = (p: Phone) => signIn(p, 'sara@example.com', 'password')
 describe('signing up', () => {
   it('sends the shed of this phone', async () => {
     const p = phone()
-    const shed = await createShed(p.db, 'Home shed', 58)
+    const shed = await createShed(p.db, 'Home shed')
+    await count(p, shed.id, 58)
     expect(await signUp(p, 'Sara', 'sara@example.com', 'password')).toEqual(ok)
     await p.sync.run()
     expect(server.sheds.get(shed.id)!.records.size).toBe(1)
@@ -64,7 +69,7 @@ describe('signing in on a phone', () => {
     await sarasAccount()
     const p = phone()
     expect(await signInAsSara(p)).toEqual(ok)
-    expect(await allSheds(p.db)).toMatchObject([{ name: 'Home shed', role: 'owner', shared: true, ready: false }])
+    expect(await allSheds(p.db)).toMatchObject([{ name: 'Home shed', shared: true, ready: false }])
     await p.sync.run()
     expect(await allSheds(p.db)).toMatchObject([{ ready: true }])
   })
@@ -72,7 +77,7 @@ describe('signing in on a phone', () => {
   it('with a used shed keeps it and sends it as another one', async () => {
     const home = await sarasAccount()
     const p = phone()
-    const local = await createShed(p.db, 'Phone shed', 10)
+    const local = await createShed(p.db, 'Phone shed')
     await makeActions(p.db, local.id, () => undefined).addEggs(3)
     await signInAsSara(p)
     await p.sync.run()
@@ -84,7 +89,7 @@ describe('signing in on a phone', () => {
   it('with a shed that holds nothing drops it when the account has one', async () => {
     await sarasAccount()
     const p = phone()
-    await createShed(p.db, 'Empty shed', 40)
+    await createShed(p.db, 'Empty shed')
     await signInAsSara(p)
     await p.sync.run()
     expect(await names(p)).toEqual(['Home shed'])
@@ -94,7 +99,7 @@ describe('signing in on a phone', () => {
   it('with a shed that holds nothing sends it when the account has none', async () => {
     server.addAccount('Sara')
     const p = phone()
-    await createShed(p.db, 'First shed', 40)
+    await createShed(p.db, 'First shed')
     await signInAsSara(p)
     await p.sync.run()
     expect([...server.sheds.values()].map((s) => s.name)).toEqual(['First shed'])
@@ -102,7 +107,8 @@ describe('signing in on a phone', () => {
 
   it('does not double a shed that the account already has', async () => {
     const p = phone()
-    const shed = await createShed(p.db, 'Home shed', 58)
+    const shed = await createShed(p.db, 'Home shed')
+    await count(p, shed.id, 58)
     p.line.trouble = (call) => (call.endsWith('/sync') || call === 'POST /sheds' ? 'answer lost' : null)
     await signUp(p, 'Sara', 'sara@example.com', 'password')
     await p.sync.run()
@@ -113,7 +119,8 @@ describe('signing in on a phone', () => {
     await signInAsSara(p)
     await p.sync.run()
     expect(server.sheds.size).toBe(1)
-    expect(total(await recordsOf(p.db, shed.id))).toBe(58)
+    expect(await recordsOf(p.db, shed.id)).toHaveLength(1)
+    expect(lastCount(await recordsOf(p.db, shed.id))?.n).toBe(58)
   })
 
   it('does nothing when the password is wrong or the account cannot be read', async () => {
@@ -129,7 +136,7 @@ describe('signing in on a phone', () => {
     await sarasAccount()
     const p = phone()
     await signInAsSara(p)
-    await createShed(p.db, 'Second shed', 5)
+    await createShed(p.db, 'Second shed')
     p.sync.lookAgain()
     await p.sync.run()
     expect(server.sheds.size).toBe(2)
@@ -143,7 +150,7 @@ describe('when the session is over and somebody else signs in', () => {
     const p = phone()
     await signInAsSara(p)
     await p.sync.run()
-    await makeActions(p.db, shedId, () => undefined).addHens(1)
+    await count(p, shedId, 1)
     p.line.account = null
     await p.sync.run()
 
@@ -164,11 +171,10 @@ describe('a session that belongs to somebody else', () => {
   it('gets nothing of this account: the person has to sign in again', async () => {
     const shedId = await sarasAccount()
     const ali = server.addAccount('Ali')
-    server.addPerson(shedId, ali, 'editor')
     const p = phone()
     await signInAsSara(p)
     await p.sync.run()
-    await makeActions(p.db, shedId, () => undefined).addHens(1)
+    await count(p, shedId, 1)
     p.line.account = ali
     p.sync.lookAgain()
     await p.sync.run()
@@ -201,7 +207,8 @@ describe('a late "signed out" for the person before', () => {
 describe('signing out', () => {
   it('does nothing to a phone without an account', async () => {
     const p = phone()
-    const shed = await createShed(p.db, 'Home shed', 58)
+    const shed = await createShed(p.db, 'Home shed')
+    await count(p, shed.id, 58)
     expect(await signOut(p, true)).toEqual(ok)
     expect(await recordsOf(p.db, shed.id)).toHaveLength(1)
     expect(p.line.calls).toEqual([])
@@ -211,7 +218,7 @@ describe('signing out', () => {
     const shedId = await sarasAccount()
     const p = phone()
     await signInAsSara(p)
-    await makeActions(p.db, shedId, () => undefined).addHens(1)
+    await count(p, shedId, 1)
     expect(await signOut(p, false)).toEqual(ok)
     expect(server.sheds.get(shedId)!.records.size).toBe(2)
     expect(p.line.account).toBeNull()
@@ -225,8 +232,8 @@ describe('signing out', () => {
     await signInAsSara(p)
     await p.sync.run()
     p.line.offline = true
-    await makeActions(p.db, shedId, () => undefined).addHens(1)
-    await makeActions(p.db, shedId, () => undefined).addHens(2)
+    await count(p, shedId, 1)
+    await count(p, shedId, 2)
     expect(await signOut(p, false)).toEqual({
       ok: false,
       message: '2 changes were not sent yet. If you sign out now, they are lost.',

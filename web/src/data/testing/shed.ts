@@ -8,9 +8,9 @@ let phones = 0
 export const newDb = (): HenDb => new HenDb(`test-phone-${(phones += 1)}`)
 
 /** A phone with one shed. */
-export async function newShed(hens: number | null = 58): Promise<{ db: HenDb; shedId: string }> {
+export async function newShed(): Promise<{ db: HenDb; shedId: string }> {
   const db = newDb()
-  const shed = await createShed(db, 'Home shed', hens)
+  const shed = await createShed(db, 'Home shed')
   return { db, shedId: shed.id }
 }
 

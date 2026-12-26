@@ -4,7 +4,7 @@ namespace App\Sync;
 
 use App\Enums\RecordKind;
 
-/** What a record says, without who wrote it and when it arrived. */
+/** What a record says. Whether it is deleted, and when it arrived, is not part of that. */
 final readonly class Snapshot
 {
     public function __construct(

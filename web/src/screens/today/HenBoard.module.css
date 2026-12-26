@@ -18,6 +18,46 @@
   flex-direction: column;
   gap: 14px;
 }
+.count {
+  container-type: inline-size;
+}
+.number {
+  display: block;
+  /* Long numbers get smaller, so that they stay on the board. */
+  font-size: min(11.875rem, calc(100cqw / (var(--letters) * 0.5)));
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+}
+.when {
+  display: block;
+  max-width: 12rem;
+  margin-top: 20px;
+  font: 700 var(--size-lead) / 1.25 var(--body);
+  text-wrap: balance;
+}
+.none {
+  font-size: 4.5rem;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 12.6rem;
+  min-height: 48px;
+  padding: 6px 18px 6px 14px;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  /* Keeps it apart from the white hen. */
+  box-shadow: 0 0 0 4px var(--green);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
 .card {
   min-height: 330px;
   padding: 26px 26px 24px;

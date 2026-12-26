@@ -19,8 +19,7 @@ export function BringBackSheet({ shed, backup, onDone, onClose }: Props) {
     <SaveSheet title="Bring back this backup?" action="Replace my records" save={save} onClose={onClose}>
       <p>
         The file has {countOf(backup.records.length, 'record')}
-        {backup.name ? ` of ${backup.name}` : ''}. They take the place of everything that is in {shed.name} now
-        {shed.people > 1 ? ', also for the other people' : ''}.
+        {backup.name ? ` of ${backup.name}` : ''}. They take the place of everything that is in {shed.name} now.
       </p>
     </SaveSheet>
   )

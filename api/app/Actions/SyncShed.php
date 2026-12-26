@@ -3,17 +3,12 @@
 namespace App\Actions;
 
 use App\Enums\Refusal;
-use App\Models\LogLine;
 use App\Models\Record;
 use App\Models\Shed;
-use App\Models\User;
 use App\Sync\Batch;
 use App\Sync\Change;
-use App\Sync\RecordState;
+use App\Sync\Snapshot;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -38,26 +33,25 @@ class SyncShed
     /**
      * @param  int  $cursor  the highest rev that the phone has seen
      * @param  list<RawChange>  $changes
-     * @return array{applied: list<string>, refused: list<Refused>, records: Collection<int, Record>, log: Collection<int, LogLine>, cursor: int, more: bool}
+     * @return array{applied: list<string>, refused: list<Refused>, records: Collection<int, Record>, cursor: int, more: bool}
      */
-    public function __invoke(Shed $shed, User $user, int $cursor, array $changes): array
+    public function __invoke(Shed $shed, int $cursor, array $changes): array
     {
         // A phone can only be ahead when the database was brought back from a backup. It then needs everything again.
         $from = $cursor > $shed->rev ? 0 : $cursor;
 
         [$applied, $refused, $rev] = $changes === []
             ? [[], [], $shed->rev]
-            : DB::transaction(fn (): array => $this->take($shed, $user, $changes), attempts: 3);
+            : DB::transaction(fn (): array => $this->take($shed, $changes), attempts: 3);
 
         $to = min($rev, $from + self::PAGE);
 
-        // This needs no lock. A rev is saved together with its change, so everything up to $to is there. A record
+        // This needs no lock. A rev is saved together with its record, so everything up to $to is there. A record
         // that changes in this moment gets a later rev, and comes with a later answer.
         return [
             'applied' => $applied,
             'refused' => $refused,
-            'records' => $this->between($shed->records(), $from, $to),
-            'log' => $this->between($shed->log(), $from, $to),
+            'records' => $shed->records()->where('rev', '>', $from)->where('rev', '<=', $to)->orderBy('rev')->get(),
             'cursor' => $to,
             'more' => $to < $rev,
         ];
@@ -67,26 +61,19 @@ class SyncShed
      * @param  list<RawChange>  $changes
      * @return array{list<string>, list<Refused>, int} the ids that are applied, the refused changes, and the new rev
      */
-    private function take(Shed $shed, User $user, array $changes): array
+    private function take(Shed $shed, array $changes): array
     {
         $rev = Shed::whereKey($shed->id)->lockForUpdate()->firstOrFail()->rev;
 
-        // Read after the lock, so that somebody who was removed a moment ago writes nothing more.
-        $role = $shed->roleOf($user) ?? throw (new ModelNotFoundException)->setModel(Shed::class);
-
         $latest = now()->getTimestampMs() + self::DAY_IN_MS;
         $seen = $this->seen($shed, $changes);
-        $batch = new Batch($shed->id, $user->id, $rev, $this->states($shed, $changes));
+        $batch = new Batch($shed->id, $rev, $this->records($shed, $changes));
         $applied = [];
         $refused = [];
 
         foreach ($changes as $raw) {
             $id = Str::lower($raw['id']);
-            $refusal = match (true) {
-                isset($seen[$id]) => null,
-                ! $role->canEdit() => Refusal::NotAllowed,
-                default => $batch->add(Change::read($raw, $latest)),
-            };
+            $refusal = isset($seen[$id]) ? null : $batch->add(Change::read($raw, $latest));
 
             if ($refusal === null) {
                 $seen[$id] = true;
@@ -107,24 +94,22 @@ class SyncShed
      */
     private function seen(Shed $shed, array $changes): array
     {
-        $seen = [];
-        foreach ($shed->log()->whereIn('id', $this->uuids($changes, 'id'))->get(['id']) as $line) {
-            $seen[$line->id] = true;
-        }
+        /** @var list<string> $ids */
+        $ids = DB::table('changes')->where('shed_id', $shed->id)->whereIn('id', $this->uuids($changes, 'id'))->pluck('id')->all();
 
-        return $seen;
+        return array_fill_keys($ids, true);
     }
 
     /**
-     * The records that these changes are about, as they are now.
+     * What the records that these changes are about say now, the deleted ones included.
      *
      * @param  list<RawChange>  $changes
-     * @return array<string, RecordState> by record id
+     * @return array<string, Snapshot> by record id
      */
-    private function states(Shed $shed, array $changes): array
+    private function records(Shed $shed, array $changes): array
     {
         return $shed->records()->whereIn('id', $this->uuids($changes, 'record'))->get()
-            ->mapWithKeys(fn (Record $record): array => [$record->id => new RecordState($record->snapshot(), $record->deleted)])
+            ->mapWithKeys(fn (Record $record): array => [$record->id => $record->snapshot()])
             ->all();
     }
 
@@ -144,18 +129,5 @@ class SyncShed
         }
 
         return array_values(array_unique($ids));
-    }
-
-    /**
-     * @template T of Model
-     *
-     * @param  HasMany<T, Shed>  $rows
-     * @return Collection<int, T>
-     */
-    private function between(HasMany $rows, int $from, int $to): Collection
-    {
-        return $from === $to
-            ? new Collection
-            : $rows->with('user')->where('rev', '>', $from)->where('rev', '<=', $to)->orderBy('rev')->get();
     }
 }

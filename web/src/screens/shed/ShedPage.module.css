@@ -11,17 +11,10 @@
   gap: 12px;
   padding: var(--page-top) var(--right) 22px var(--left);
 }
-.head > div {
-  flex: 1 1 11rem;
-}
 .name {
+  flex: 1 1 11rem;
   font-size: min(3.5rem, 13.5vw);
   overflow-wrap: anywhere;
-}
-.head p {
-  margin-top: 8px;
-  color: var(--on-green);
-  font-size: var(--size-lead);
 }
 .body {
   flex: 1;

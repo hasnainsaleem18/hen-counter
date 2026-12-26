@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useSheds, useSync } from '@/data'
-import { Button, ButtonLink, FileButton } from '@/ui/Button'
+import { Button, FileButton } from '@/ui/Button'
 import { Heading } from '@/ui/Heading'
 import { Icon } from '@/ui/Icon'
 import { useSyncWords } from '../syncWords'
@@ -17,7 +17,6 @@ interface Props {
 }
 
 export function Start({ onRecord, onFile }: Props) {
-  const { canEdit } = useSheds()
   return (
     <div className={styles.start}>
       <Stage />
@@ -26,34 +25,22 @@ export function Start({ onRecord, onFile }: Props) {
           <Heading title="Count" className={styles.title}>
             Count the hens
           </Heading>
-          <p className={styles.how}>
-            {canEdit
-              ? 'Stand at the door. Move the phone slowly from the left wall to the right wall.'
-              : 'You can look at the numbers of this shed. Ask the owner if you want to count and change things too.'}
-          </p>
+          <p className={styles.how}>Stand at the door. Move the phone slowly from the left wall to the right wall.</p>
         </div>
-        {canEdit ? (
-          <div className={styles.buttons}>
-            <Button look="main" icon="camera" className={styles.go} onClick={() => onRecord('sweep')}>
-              Start counting
+        <div className={styles.buttons}>
+          <Button look="main" icon="camera" className={styles.go} onClick={() => onRecord('sweep')}>
+            Start counting
+          </Button>
+          <div className={styles.others}>
+            <Button look="glass" icon="count" onClick={() => onRecord('picture')}>
+              Take a picture
             </Button>
-            <div className={styles.others}>
-              <Button look="glass" icon="count" onClick={() => onRecord('picture')}>
-                Take a picture
-              </Button>
-              <FileButton look="glass" icon="film" accept="video/*,image/*" onFile={onFile}>
-                Saved video or photo
-              </FileButton>
-            </div>
-            <GettingReady />
+            <FileButton look="glass" icon="film" accept="video/*,image/*" onFile={onFile}>
+              Saved video or photo
+            </FileButton>
           </div>
-        ) : (
-          <div className={styles.buttons}>
-            <ButtonLink look="main" icon="egg" to="/today">
-              See today
-            </ButtonLink>
-          </div>
-        )}
+          <GettingReady />
+        </div>
       </main>
     </div>
   )

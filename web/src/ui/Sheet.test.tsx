@@ -1,9 +1,11 @@
-import { cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Sheet } from './Sheet'
 
 const onClose = vi.fn()
+
+let show: (title: string) => void
 
 beforeEach(() => {
   onClose.mockClear()
@@ -13,18 +15,25 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () {
     this.removeAttribute('open')
   }
-  render(
-    <Sheet title="Change the total" onClose={onClose}>
+  const sheet = (title: string) => (
+    <Sheet title={title} onClose={onClose}>
       <p>How many?</p>
-    </Sheet>,
+    </Sheet>
   )
+  const { rerender } = render(sheet('Eggs today'))
+  show = (title) => rerender(sheet(title))
 })
-afterEach(cleanup)
 
 describe('a sheet', () => {
   it('has a name, and the focus starts at it', () => {
-    expect(screen.getByRole('dialog', { name: 'Change the total' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Change the total' })).toHaveFocus()
+    expect(screen.getByRole('dialog', { name: 'Eggs today' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Eggs today' })).toHaveFocus()
+  })
+
+  it('takes the focus back to its title when it asks something else', () => {
+    screen.getByRole('button', { name: 'Close' }).focus()
+    show('Delete it?')
+    expect(screen.getByRole('heading', { name: 'Delete it?' })).toHaveFocus()
   })
 
   it('closes with its button', async () => {

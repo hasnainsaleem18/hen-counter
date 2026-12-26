@@ -3,12 +3,11 @@ import { signIn, signUp } from './account.ts'
 import { makeActions } from './actions.ts'
 import { createApi } from './api.ts'
 import { addDays, dayOf } from './days.ts'
-import { eggsOn, total } from './numbers.ts'
+import { eggsOn } from './numbers.ts'
 import { countWaiting, createShed } from './sheds.ts'
 import { createSync } from './sync.ts'
 import { FakeServer, type Trouble } from './testing/fake-server.ts'
 import { newDb, recordsOf } from './testing/shed.ts'
-import type { LogLine } from './types.ts'
 
 vi.setConfig({ testTimeout: 30_000 })
 beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) }))
@@ -36,11 +35,11 @@ async function twoPhones(server: FakeServer) {
     return { db, line, api, sync: createSync({ db, api }) }
   })
   const [a, b] = phones as [(typeof phones)[number], (typeof phones)[number]]
-  const shed = await createShed(a.db, 'Home shed', 58)
+  const shed = await createShed(a.db, 'Home shed')
+  await makeActions(a.db, shed.id, () => undefined).saveCount({ hens: 58, byHand: 0, eggs: 0 })
   await signUp(a, 'Sara', 'sara@example.com', 'password')
   await a.sync.run()
-  server.addPerson(shed.id, server.addAccount('Ali'), 'editor')
-  await signIn(b, 'ali@example.com', 'password')
+  await signIn(b, 'sara@example.com', 'password')
   await b.sync.run()
   return { shedId: shed.id, phones: phones.map((p) => ({ ...p, act: makeActions(p.db, shed.id, () => undefined) })) }
 }
@@ -69,8 +68,7 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
       vi.setSystemTime(Date.now() + below(6000))
       const today = dayOf(Date.now())
       const record = pick(await recordsOf(p.db, shedId))
-      const line = pick<LogLine>(await p.db.log.toArray())
-      switch (below(11)) {
+      switch (below(8)) {
         case 0:
         case 1:
           await p.act.addEggs(pick([1, 1, 2, -1]))
@@ -79,27 +77,18 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
           await p.act.setEggs(pick([today, addDays(today, -1)]), below(20))
           break
         case 3:
-          await p.act.addHens(1 + below(3))
-          break
-        case 4:
-          if (total(await recordsOf(p.db, shedId)) > 0) await p.act.hensDied(1)
-          break
-        case 5:
           await p.act.saveCount({ hens: 50 + below(12), byHand: below(3), eggs: below(9) })
           break
-        case 6:
+        case 4:
           await p.act.edit(record.id, 1 + below(60))
           break
-        case 7:
+        case 5:
           await p.act.remove(record.id)
           break
-        case 8:
-          await p.act.undo(line.id)
-          break
-        case 9:
+        case 6:
           running.push(p.sync.run({ evenGrowing: below(2) === 1 }))
           break
-        case 10:
+        case 7:
           await p.sync.run()
       }
     }
@@ -111,17 +100,9 @@ it.each(Array.from({ length: 12 }, (_, i) => i + 1))(
       expect(await countWaiting(p.db)).toBe(0)
       const mine = await recordsOf(p.db, shedId)
       expect(byId(mine)).toEqual(
-        byId([...theirs.records.values()]).map(({ by_hand: byHand, by_name: byName, ...r }) => ({
-          ...r,
-          byHand,
-          byName,
-          shedId,
-        })),
+        byId([...theirs.records.values()]).map(({ by_hand: byHand, ...r }) => ({ ...r, byHand, shedId })),
       )
       expect(byId(await p.db.known.toArray())).toEqual(byId(mine))
-      expect(byId(await p.db.log.toArray()).map((l) => [l.id, l.rev])).toEqual(
-        byId(theirs.log).map((l) => [l.id, l.rev]),
-      )
       expect(await p.db.sheds.get(shedId)).toMatchObject({ cursor: theirs.rev, problem: null })
     }
   },

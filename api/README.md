@@ -1,7 +1,7 @@
 # Hen counter: the server
 
-It keeps the accounts, the sheds, the people in them, and the shared copy of the records. It never gets pictures or
-videos. What it answers to which call is written in [`docs/contract.md`](../docs/contract.md).
+It keeps the accounts, their sheds, and the online copy of the records. It never gets pictures or videos.
+What it answers to which call is written in [`docs/contract.md`](../docs/contract.md).
 
 Made with Laravel 13, PHP 8.4, PostgreSQL 17 and FrankenPHP. You only need Docker.
 
@@ -33,9 +33,8 @@ running server, to see what happens when two requests arrive at the same moment.
 | Folder | What is in it |
 |---|---|
 | `routes/api.php` | Every address, and who may use it |
-| `app/Actions` | The three things that need care: sync, making a shed, accepting an invite |
+| `app/Actions` | The one thing that needs care: sync |
 | `app/Sync` | What a change is, and how a batch of them is worked out |
-| `app/Policies` | What a person may do in a shed |
 | `database/migrations` | The tables, with the rules of the contract as database checks |
 | `docker` | Settings of the web server and PHP |
 

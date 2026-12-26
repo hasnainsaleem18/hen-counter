@@ -1,8 +1,9 @@
 /** Sends what waits and gets what is new. Knows nothing about React. */
 import { type Api, ApiError } from './api.ts'
 import type { HenDb, StoredShed } from './db.ts'
-import { settle, startAgain, takeBatch } from './outbox.ts'
+import { giveBack, settle, takeBatch } from './outbox.ts'
 import { takeShedList } from './sheds.ts'
+import type { HenRecord } from './types.ts'
 
 const EVERY = 60_000
 const LONGEST_PAUSE = 60_000
@@ -15,7 +16,7 @@ export type Trouble = 'offline' | 'server' | null
 export interface Sync {
   /** Joins a run that is going on and makes it look once more. Never rejects: see trouble(). */
   run(o?: { evenGrowing?: boolean }): Promise<void>
-  /** The person was told about problems: clears them, takes sheds they lost off the phone, and runs. */
+  /** The person was told about problems: clears them, takes sheds that are gone off the phone, and runs. */
   syncNow(): Promise<void>
   /** The next run also asks the account which sheds there are. */
   lookAgain(): void
@@ -71,8 +72,8 @@ export function createSync({
       .modify((shed) => void Object.assign(shed, how(shed)))
 
   async function sendShed(shed: StoredShed): Promise<void> {
-    const { name, role, people } = await api.createShed(shed.id, shed.name)
-    await alter(shed.id, (now) => ({ shared: true, guest: false, role, people, renamed: now.name !== name }))
+    const { name } = await api.createShed(shed.id, shed.name)
+    await alter(shed.id, (now) => ({ shared: true, guest: false, renamed: now.name !== name }))
   }
 
   async function sendName(shed: StoredShed): Promise<void> {
@@ -86,31 +87,40 @@ export function createSync({
     }
   }
 
+  /** Page by page everything the server has now, so that nothing on the phone changes before all of it is here. */
+  async function startAgain(shedId: string): Promise<void> {
+    const onServer: HenRecord[] = []
+    let cursor = 0
+    for (let more = true; more;) {
+      const answer = await api.sync(shedId, cursor, [])
+      if (answer.more && answer.cursor <= cursor) throw new ApiError('server')
+      onServer.push(...answer.records)
+      ;({ cursor, more } = answer)
+    }
+    await giveBack(db, shedId, cursor, onServer)
+  }
+
   async function exchange(shedId: string, evenGrowing: boolean): Promise<void> {
     let more = true
-    let takenBack = false
     for (;;) {
       const batch = await takeBatch(db, shedId, evenGrowing)
       if (!batch || (!more && batch.changes.length === 0)) break
       const answer = await api.sync(shedId, batch.cursor, batch.changes)
-      const { applied, refused } = await settle(db, shedId, batch, answer)
+      const settled = await settle(db, shedId, batch, answer)
       if (answer.cursor < batch.cursor) {
-        await startAgain(db, shedId)
+        await startAgain(shedId)
         more = true
         continue
       }
       more = answer.more
-      takenBack ||= refused > 0
-      const moved = applied + refused > 0 || answer.cursor > batch.cursor
+      const moved = settled > 0 || answer.cursor > batch.cursor
       if (!moved && (more || batch.changes.length > 0)) throw new ApiError('server')
     }
-    // Most likely the person may only look now.
-    if (takenBack) await readAccount()
   }
 
   async function syncShed(shedId: string, evenGrowing: boolean): Promise<void> {
     const shed = await db.sheds.get(shedId)
-    if (!shed || shed.problem === 'removed') return
+    if (!shed || shed.problem === 'gone') return
     try {
       if (!shed.shared) await sendShed(shed)
       else if (shed.renamed) await sendName(shed)
@@ -119,7 +129,7 @@ export function createSync({
       if (!(e instanceof ApiError) || e.reason !== 'not-found') throw e
       // A wrong address also answers "not found". Records only leave the phone when the account agrees.
       await readAccount()
-      if ((await db.sheds.get(shedId))?.problem !== 'removed') throw new ApiError('server')
+      if ((await db.sheds.get(shedId))?.problem !== 'gone') throw new ApiError('server')
     }
   }
 
@@ -239,7 +249,7 @@ export function createSync({
     run,
     async syncNow() {
       for (const shed of await db.sheds.toArray()) {
-        if (shed.problem === 'removed') await db.forget(shed.id)
+        if (shed.problem === 'gone') await db.forget(shed.id)
         else if (shed.problem === 'refused') await db.sheds.update(shed.id, { problem: null })
       }
       await run({ evenGrowing: true })

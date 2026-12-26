@@ -6,8 +6,8 @@ interface Props<T extends string> {
   legend: string
   /** Keep the question only for screen readers, when the heading above already asks it. */
   quietLegend?: boolean
-  value: T | null
-  options: readonly { value: NoInfer<T>; label: string; more?: string }[]
+  value: T
+  options: readonly { value: NoInfer<T>; label: string }[]
   onChange(value: NoInfer<T>): void
 }
 
@@ -20,10 +20,7 @@ export function Choice<T extends string>({ legend, quietLegend, value, options, 
       {options.map((option) => (
         <label key={option.value} className={styles.option}>
           <input type="radio" name={name} checked={option.value === value} onChange={() => onChange(option.value)} />
-          <span>
-            <b>{option.label}</b>
-            {option.more && <small>{option.more}</small>}
-          </span>
+          <b>{option.label}</b>
         </label>
       ))}
     </fieldset>

@@ -5,19 +5,8 @@
   justify-content: space-between;
   gap: 26px;
 }
-.hens h2,
 .old h2 {
   font-size: var(--size-body);
-}
-.hens {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.help {
-  color: var(--soft);
-  font-size: var(--size-small);
-  text-align: center;
 }
 .old {
   display: flex;

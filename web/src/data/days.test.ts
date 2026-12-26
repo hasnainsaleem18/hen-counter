@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addDays, dayOf, daysOfMonth, endOf, isDay, msToMidnight, noonOf, startOf } from './days.ts'
+import { addDays, dayOf, daysOfMonth, endOf, isDay, msToMidnight, noonOf } from './days.ts'
+
+const startOf = (day: string): number => endOf(addDays(day, -1)) + 1
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -30,12 +32,11 @@ describe('days on the phone', () => {
     vi.stubEnv('TZ', 'America/Santiago')
     expect(dayOf(startOf('2026-09-06'))).toBe('2026-09-06')
     expect(addDays('2026-09-05', 1)).toBe('2026-09-06')
-    expect(endOf('2026-09-05')).toBe(startOf('2026-09-06') - 1)
+    expect(dayOf(endOf('2026-09-05'))).toBe('2026-09-05')
   })
 
   it('knows where a day begins and ends', () => {
     expect(dayOf(startOf('2026-12-26'))).toBe('2026-12-26')
-    expect(dayOf(startOf('2026-12-26') - 1)).toBe('2026-12-25')
     expect(dayOf(endOf('2026-12-26'))).toBe('2026-12-26')
     expect(dayOf(endOf('2026-12-26') + 1)).toBe('2026-12-27')
     expect(new Date(noonOf('2026-12-26')).getHours()).toBe(12)

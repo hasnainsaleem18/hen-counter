@@ -2,7 +2,6 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useSyncExternalStore } from 'react'
 import { makeActions } from './actions.ts'
 import { dayOf, msToMidnight } from './days.ts'
-import type { StoredShed } from './db.ts'
 import { orReadable, outcome } from './errors.ts'
 import { dayView, monthView, todayView } from './numbers.ts'
 import { phone } from './phone.ts'
@@ -15,9 +14,9 @@ const { db, sync } = phone
 
 const shedCalls: Pick<ShedsApi, 'choose' | 'create' | 'rename'> = {
   choose: (id) => orReadable(() => db.remember({ shedId: id })),
-  create: (name, hens) =>
+  create: (name) =>
     orReadable(async () => {
-      const shed = await createShed(db, name, hens)
+      const shed = await createShed(db, name)
       sync.wrote(0)
       return shed
     }),
@@ -28,8 +27,6 @@ const shedCalls: Pick<ShedsApi, 'choose' | 'create' | 'rename'> = {
     }),
 }
 
-const canChange = (shed: StoredShed): boolean => shed.role !== 'viewer' && shed.problem !== 'removed'
-
 export function useSheds(): ShedsApi {
   const { state, sheds, current } = usePhone()
   return useMemo(
@@ -38,7 +35,6 @@ export function useSheds(): ShedsApi {
       loading: state === undefined,
       sheds: sheds.map(plain),
       current: current && plain(current),
-      canEdit: current !== null && canChange(current),
     }),
     [state, sheds, current],
   )
@@ -91,7 +87,7 @@ export function useMonth(year: number, month0: number): Month | undefined {
 }
 
 export function useDay(day: string): Day | undefined {
-  return useFromShed(day, async (shedId) => dayView(await recordsOf(shedId), await db.linesOf(shedId, day), day))
+  return useFromShed(day, async (shedId) => dayView(await db.records.where({ shedId, day }).toArray(), day))
 }
 
 export function useActions(): Actions {
@@ -99,23 +95,30 @@ export function useActions(): Actions {
   return useMemo(() => makeActions(db, shedId, sync.wrote), [shedId])
 }
 
-function syncState(sheds: StoredShed[], trouble: Trouble, waiting: number): SyncApi['state'] {
+function syncState(
+  { state, sheds, current }: ReturnType<typeof usePhone>,
+  trouble: Trouble,
+  waiting: number,
+): SyncApi['state'] {
+  if (current?.problem === 'gone') return 'gone'
+  if (state?.expired) return 'problem'
   if (trouble === 'server' || sheds.some((s) => s.problem !== null)) return 'problem'
   if (trouble === 'offline') return 'offline'
   return waiting > 0 ? 'saving' : 'saved'
 }
 
 export function useSync(): SyncApi {
-  const { state, sheds } = usePhone()
+  const data = usePhone()
   const trouble = useSyncExternalStore(sync.subscribe, sync.trouble)
   const waiting = useLiveQuery(() => orReadable(() => countWaiting(db)), [], 0)
   return useMemo(() => {
+    const { state } = data
     if (!state?.user) return { state: 'local', waiting: 0, lastSaved: null, syncNow: sync.syncNow }
     return {
-      state: state.expired ? 'problem' : syncState(sheds, trouble, waiting),
+      state: syncState(data, trouble, waiting),
       waiting,
       lastSaved: state.lastSaved,
       syncNow: sync.syncNow,
     }
-  }, [state, sheds, trouble, waiting])
+  }, [data, trouble, waiting])
 }

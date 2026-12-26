@@ -33,7 +33,7 @@
   padding: 14px var(--right) 12px var(--left);
 }
 
-/* One heading: a very large number, and next to it what it means. Below it when there is no room. */
+/* One heading: a very large number, and next to it its words. Below it when there is no room. */
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -48,16 +48,7 @@
   letter-spacing: -0.01em;
 }
 .words {
-  flex: 1 1 9rem;
-  font: 400 var(--size-body) / 1.4 var(--body);
-}
-.words strong {
-  display: block;
-  font-size: var(--size-strong);
-  line-height: 1.2;
-}
-.note {
-  color: var(--soft);
+  font: 700 var(--size-strong) / 1.2 var(--body);
 }
 
 .key {

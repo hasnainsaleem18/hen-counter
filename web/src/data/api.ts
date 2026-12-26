@@ -1,7 +1,7 @@
 /** The calls of docs/contract.md. Turns the names on the wire into the names of the app, and failures into ApiError. */
 import type { Waiting } from './db.ts'
 import { Readable } from './errors.ts'
-import type { HenRecord, InviteInfo, LogLine, Person, RecordKind, Role, Shed, Snapshot, User } from './types.ts'
+import type { HenRecord, RecordKind, Shed, Snapshot, User } from './types.ts'
 
 const LONGEST_WAIT = 30_000
 
@@ -14,7 +14,7 @@ export type Reason = 'offline' | 'signed-out' | 'refused' | 'not-found' | 'busy'
 const WORDS: Record<Reason, string> = {
   offline: 'No internet. Try again when you are connected.',
   'signed-out': 'Sign in to go on.',
-  refused: 'You are not allowed to do this.',
+  refused: 'The server did not accept this.',
   'not-found': 'This does not exist any more.',
   busy: 'Too many tries. Wait a minute and try again.',
   server: 'The server has a problem. Try again in a minute.',
@@ -42,22 +42,7 @@ interface WireSnapshot {
 
 interface WireRecord extends WireSnapshot {
   id: string
-  by: string | null
-  by_name: string | null
   deleted: boolean
-  rev: number
-}
-
-interface WireLine {
-  id: string
-  record: string
-  action: LogLine['action']
-  before: WireSnapshot | null
-  after: WireSnapshot | null
-  undoes: string | null
-  by: string | null
-  by_name: string | null
-  at: number
   rev: number
 }
 
@@ -65,22 +50,18 @@ interface WireSync {
   applied: string[]
   refused: { id: string; reason: string }[]
   records: WireRecord[]
-  log: WireLine[]
   cursor: number
   more: boolean
 }
 
 export type SharedShed = Omit<Shed, 'shared'>
 
-export type Member = Omit<Person, 'you'>
-
-export type Change = Pick<Waiting, 'id' | 'recordId' | 'data' | 'undoes' | 'at'>
+export type Change = Pick<Waiting, 'id' | 'recordId' | 'data' | 'at'>
 
 export interface SyncAnswer {
   applied: string[]
   refused: string[]
   records: HenRecord[]
-  log: LogLine[]
   cursor: number
   more: boolean
 }
@@ -96,24 +77,17 @@ export interface Api {
   createShed(id: string, name: string): Promise<SharedShed>
   renameShed(id: string, name: string): Promise<SharedShed>
   sync(shedId: string, cursor: number, changes: Change[]): Promise<SyncAnswer>
-  people(shedId: string): Promise<Member[]>
-  setRole(shedId: string, userId: string, role: Role): Promise<void>
-  removePerson(shedId: string, userId: string): Promise<void>
-  invite(shedId: string, role: Role): Promise<{ token: string; expiresAt: number }>
-  lookUpInvite(token: string): Promise<InviteInfo>
-  acceptInvite(token: string): Promise<SharedShed>
 }
 
 const toWire = ({ byHand, ...rest }: Snapshot): WireSnapshot => ({ ...rest, by_hand: byHand })
 
 const fromWire = ({ kind, n, by_hand, day, at }: WireSnapshot): Snapshot => ({ kind, n, byHand: by_hand, day, at })
 
-const changeToWire = ({ id, recordId, data, undoes, at }: Change) => ({
+const changeToWire = ({ id, recordId, data, at }: Change) => ({
   id,
   record: recordId,
   action: data ? 'put' : 'delete',
   at,
-  undoes,
   data: data && toWire(data),
 })
 
@@ -121,24 +95,8 @@ const recordFromWire = (shedId: string, r: WireRecord): HenRecord => ({
   id: r.id,
   shedId,
   ...fromWire(r),
-  by: r.by,
-  byName: r.by_name,
   deleted: r.deleted,
   rev: r.rev,
-})
-
-const lineFromWire = (shedId: string, l: WireLine): LogLine => ({
-  id: l.id,
-  shedId,
-  recordId: l.record,
-  action: l.action,
-  before: l.before && fromWire(l.before),
-  after: l.after && fromWire(l.after),
-  undoes: l.undoes,
-  by: l.by,
-  byName: l.by_name,
-  at: l.at,
-  rev: l.rev,
 })
 
 function xsrfToken(cookies: string): string | null {
@@ -194,7 +152,7 @@ export function createApi({
     })
     if (answer.ok) return body
     if (answer.status === 404) throw new ApiError('not-found')
-    if (answer.status === 403 || answer.status === 422) throw refusal(body as Parameters<typeof refusal>[0])
+    if (answer.status === 422) throw refusal(body as Parameters<typeof refusal>[0])
     throw new ApiError('server')
   }
 
@@ -214,13 +172,11 @@ export function createApi({
   }
 
   const askShed = async (method: string, path: string, body?: unknown): Promise<SharedShed> => {
-    const { id, name, role, people } = (await ask<{ shed: SharedShed }>(['shed'], method, path, body)).shed
-    return { id, name, role, people }
+    const { id, name } = (await ask<{ shed: SharedShed }>(['shed'], method, path, body)).shed
+    return { id, name }
   }
 
-  const shedPath = (id: string, rest = '') => `/sheds/${encodeURIComponent(id)}${rest}`
-  const personPath = (shedId: string, userId: string) => shedPath(shedId, `/people/${encodeURIComponent(userId)}`)
-  const invitePath = (token: string) => `/invites/${encodeURIComponent(token)}`
+  const shedPath = (id: string) => `/sheds/${encodeURIComponent(id)}`
 
   return {
     canSendMail: async () => (await ask<{ mail: boolean }>(['mail'], 'GET', '/config')).mail,
@@ -236,33 +192,18 @@ export function createApi({
     renameShed: (id, name) => askShed('PATCH', shedPath(id), { name }),
     sync: async (shedId, cursor, changes) => {
       const answer = await ask<WireSync>(
-        ['applied', 'refused', 'records', 'log', 'cursor', 'more'],
+        ['applied', 'refused', 'records', 'cursor', 'more'],
         'POST',
-        shedPath(shedId, '/sync'),
+        `${shedPath(shedId)}/sync`,
         { cursor, changes: changes.map(changeToWire) },
       )
       return {
         applied: answer.applied,
         refused: answer.refused.map((r) => r.id),
         records: answer.records.map((r) => recordFromWire(shedId, r)),
-        log: answer.log.map((l) => lineFromWire(shedId, l)),
         cursor: answer.cursor,
         more: answer.more,
       }
     },
-    people: async (shedId) => (await ask<{ people: Member[] }>(['people'], 'GET', shedPath(shedId, '/people'))).people,
-    setRole: async (shedId, userId, role) => void (await call('PATCH', personPath(shedId, userId), { role })),
-    removePerson: async (shedId, userId) => void (await call('DELETE', personPath(shedId, userId))),
-    invite: async (shedId, role) => {
-      const answer = await ask<{ token: string; expires_at: number }>(
-        ['token', 'expires_at'],
-        'POST',
-        shedPath(shedId, '/invites'),
-        { role },
-      )
-      return { token: answer.token, expiresAt: answer.expires_at }
-    },
-    lookUpInvite: (token) => ask(['shed', 'from', 'role'], 'GET', invitePath(token)),
-    acceptInvite: (token) => askShed('POST', `${invitePath(token)}/accept`),
   }
 }

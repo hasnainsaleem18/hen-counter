@@ -41,25 +41,3 @@
   background: var(--day-now);
   color: var(--day-now-ink);
 }
-.missing {
-  border: 2.5px solid var(--warn-line);
-  background: var(--warn);
-  color: var(--warn-ink);
-}
-.today.missing {
-  outline: 2.5px solid var(--day-now);
-  outline-offset: -5px;
-}
-.legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  color: var(--soft);
-  font-size: var(--size-small);
-}
-.legend span {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-}

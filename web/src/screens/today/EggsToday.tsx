@@ -9,12 +9,11 @@ import styles from './EggsToday.module.css'
 
 interface Props {
   today: Today
-  canEdit: boolean
   /** Opens the place to type the number. */
   onType(): void
 }
 
-export function EggsToday({ today, canEdit, onType }: Props) {
+export function EggsToday({ today, onType }: Props) {
   const { addEggs } = useActions()
   const { wrong, run } = useSaving()
   const { eggs, eggsYesterday } = today
@@ -24,26 +23,22 @@ export function EggsToday({ today, canEdit, onType }: Props) {
         <h2>Eggs today</h2>
         <p>{eggWords(eggs, eggsYesterday)}</p>
       </div>
-      {canEdit ? (
-        <Stepper
-          thing="egg"
-          loud
-          canLess={eggs > 0}
-          onLess={() => void run(() => addEggs(-1))}
-          onMore={() => void run(() => addEggs(1))}
+      <Stepper
+        thing="egg"
+        loud
+        canLess={eggs > 0}
+        onLess={() => void run(() => addEggs(-1))}
+        onMore={() => void run(() => addEggs(1))}
+      >
+        <button
+          type="button"
+          className={styles.number}
+          aria-label={`${countOf(eggs, 'egg')}, type the number`}
+          onClick={onType}
         >
-          <button
-            type="button"
-            className={styles.number}
-            aria-label={`${countOf(eggs, 'egg')}, type the number`}
-            onClick={onType}
-          >
-            <span aria-live="polite">{number(eggs)}</span>
-          </button>
-        </Stepper>
-      ) : (
-        <span className={`sign ${styles.number}`}>{number(eggs)}</span>
-      )}
+          <span aria-live="polite">{number(eggs)}</span>
+        </button>
+      </Stepper>
       <Wrong>{wrong}</Wrong>
     </section>
   )

@@ -1,17 +1,16 @@
-import { useState, type Dispatch } from 'react'
+import type { Dispatch } from 'react'
 import { useNavigate } from 'react-router'
 import { useActions, useToday } from '@/data'
 import { Button, RoundButton } from '@/ui/Button'
 import { Heading } from '@/ui/Heading'
 import { Notice } from '@/ui/Notice'
-import { Sheet } from '@/ui/Sheet'
 import { Stepper } from '@/ui/Stepper'
-import { countOf, number } from '@/ui/words'
+import { number } from '@/ui/words'
 import { useSaving } from '../useSaving'
 import { savedCount } from './KeepCount'
 import { byHand, eggsIn, hensIn, unsureIn, type CountEvent, type CountState } from './machine'
 import { ResultPicture } from './ResultPicture'
-import { doubtWords, seenWords, unsureWords } from './resultWords'
+import { doubtWords, unsureWords } from './resultWords'
 import styles from './Result.module.css'
 
 interface Props {
@@ -23,23 +22,20 @@ interface Props {
 
 export function Result({ state, dispatch, onClose, onAgain }: Props) {
   const { result, tally, past, fresh } = state
-  const total = useToday()?.total
+  // While the records of the shed are still on their way, it is not known how many eggs of today are saved already.
+  const ready = useToday() !== undefined
   const actions = useActions()
   const navigate = useNavigate()
   const { busy, wrong, run } = useSaving()
-  const [asking, setAsking] = useState(false)
 
   const hens = hensIn(tally)
   const eggs = eggsIn(tally)
   const unsure = unsureIn(tally)
   const doubt = doubtWords(result)
-  const extra = total === undefined ? 0 : Math.max(0, hens - total)
-  const words = total === undefined ? null : seenWords(hens, total)
 
-  const save = async (newHens: number) => {
-    const saved = await run(() => actions.saveCount({ hens, byHand: byHand(tally), eggs, extra: newHens }))
+  const save = async () => {
+    const saved = await run(() => actions.saveCount({ hens, byHand: byHand(tally), eggs }))
     if (saved) await navigate('/today', { state: savedCount })
-    else setAsking(false)
   }
 
   return (
@@ -58,9 +54,7 @@ export function Result({ state, dispatch, onClose, onAgain }: Props) {
         <main className={styles.main}>
           <Heading title="Result" takeFocus live className={styles.head}>
             <span className={styles.number}>{number(hens)}</span>{' '}
-            <span className={styles.words}>
-              <strong>{words?.head ?? 'hens seen'}</strong> <span className={styles.note}>{words?.note}</span>
-            </span>
+            <span className={styles.words}>{hens === 1 ? 'hen' : 'hens'} seen</span>
           </Heading>
 
           <ul className={styles.key}>
@@ -126,28 +120,13 @@ export function Result({ state, dispatch, onClose, onAgain }: Props) {
             look="main"
             icon="check"
             className={styles.save}
-            disabled={busy || total === undefined}
-            onClick={() => (extra > 0 ? setAsking(true) : void save(0))}
+            disabled={busy || !ready}
+            onClick={() => void save()}
           >
             Save
           </Button>
         </div>
       </div>
-
-      {asking && (
-        <Sheet title={`${number(extra)} more than your total`} onClose={() => setAsking(false)}>
-          <p>Did you get new hens?</p>
-          <Button look="main" disabled={busy} onClick={() => void save(extra)}>
-            Yes, I have {countOf(hens, 'hen')} now
-          </Button>
-          <Button disabled={busy} onClick={() => void save(0)}>
-            No, keep my total
-          </Button>
-          <Button look="words" onClick={() => setAsking(false)}>
-            Go back
-          </Button>
-        </Sheet>
-      )}
     </div>
   )
 }

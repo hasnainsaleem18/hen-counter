@@ -1,8 +1,0 @@
-.among {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.among p {
-  font-weight: 700;
-}

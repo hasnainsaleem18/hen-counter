@@ -19,33 +19,25 @@
   color: var(--soft);
   font-size: var(--size-lead);
 }
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.buttons > * {
+.video {
   flex: none;
-}
-.small {
-  min-height: 60px;
 }
 .columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 26px;
 }
-.eggs {
+.now {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 26px;
 }
 .sum {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 12px;
+  margin-bottom: 14px;
   font-size: var(--size-lead);
 }
 .number {

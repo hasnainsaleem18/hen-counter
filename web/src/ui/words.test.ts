@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  ago,
-  clock,
-  countOf,
-  dayAndDate,
-  isDay,
-  longDate,
-  monthAfter,
-  monthKey,
-  monthName,
-  shortDay,
-  whenSeen,
-} from './words'
+import { ago, clock, countOf, dayAndDate, isDay, longDate, monthAfter, monthKey, monthName, whenSeen } from './words'
 
 const at = (day: string, time: string) => new Date(`${day}T${time}`).getTime()
 
@@ -20,8 +8,6 @@ describe('numbers with their word', () => {
     expect(countOf(1, 'hen')).toBe('1 hen')
     expect(countOf(0, 'hen')).toBe('0 hens')
     expect(countOf(1037, 'egg')).toBe('1,037 eggs')
-    expect(countOf(1, 'person', 'people')).toBe('1 person')
-    expect(countOf(3, 'person', 'people')).toBe('3 people')
   })
 })
 
@@ -29,7 +15,6 @@ describe('dates', () => {
   it('writes a day in full', () => {
     expect(dayAndDate('2026-12-25')).toBe('Friday 25 December')
     expect(longDate('2026-12-01')).toBe('1 December')
-    expect(shortDay('2026-12-26')).toBe('Sat')
   })
   it('knows a real day from a wrong one', () => {
     expect(isDay('2026-12-25')).toBe(true)

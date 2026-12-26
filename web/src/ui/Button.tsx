@@ -4,7 +4,7 @@ import { classes } from './classes'
 import { Icon, type IconName } from './Icon'
 import styles from './Button.module.css'
 
-type Look = 'main' | 'quiet' | 'glass' | 'ink' | 'paper' | 'plain' | 'words'
+type Look = 'main' | 'quiet' | 'glass' | 'ink' | 'plain' | 'words'
 
 interface Dress {
   look?: Look

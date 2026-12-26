@@ -18,106 +18,27 @@ const signedOut = () =>
   })
 const backupFile = () => new File(['{}'], 'hens.json', { type: 'application/json' })
 
-const asViewer = () => {
-  const shed = { ...homeShed, role: 'viewer' as const }
-  Object.assign(data.sheds, { canEdit: false, current: shed, sheds: [shed] })
-  data.people.people = data.people.people!.map((person) => ({ ...person, you: person.name === 'Hamza' }))
-}
-
-describe('people', () => {
-  it('shows who is in the shed and what they may do', async () => {
+describe('without an account', () => {
+  it('says what an account is for', async () => {
+    Object.assign(data.session, { status: 'guest', user: null })
+    data.sheds.current = { ...homeShed, shared: false }
+    Object.assign(data.sync, { state: 'local', lastSaved: null })
     await openApp('/shed')
-    expect(screen.getByRole('heading', { level: 1, name: 'Home shed' })).toBeInTheDocument()
-    expect(screen.getByText('58 hens, 3 people')).toBeInTheDocument()
-    const people = screen.getByRole('heading', { name: 'People' }).closest('section')!
-    const rows = within(people).getAllByRole('listitem')
-    expect(rows).toHaveLength(3)
-    expect(rows[0]).toHaveTextContent('YouOwner')
-    expect(rows[1]).toHaveTextContent('SaraCan add and change')
-    expect(rows[2]).toHaveTextContent('HamzaCan only look')
-  })
-
-  it('invites somebody with a link for WhatsApp', async () => {
-    const { user } = await openApp('/shed')
-    await user.click(button('Add a person'))
-    const link = await screen.findByRole('link', { name: 'Send on WhatsApp' })
-    const address = new URL(link.getAttribute('href')!)
-    expect(address.origin).toBe('https://wa.me')
-    expect(address.searchParams.get('text')).toBe(
-      'Join "Home shed" in the hen counter: https://hens.example.com/join/editor-token',
-    )
-    expect(data.people.invite).toHaveBeenCalledExactlyOnceWith('editor')
-  })
-
-  it('makes another link for a person who may only look, and copies it', async () => {
-    const { user } = await openApp('/shed')
-    await user.click(button('Add a person'))
-    await user.click(screen.getByRole('radio', { name: /Can only look/ }))
-    await screen.findByRole('link', { name: 'Send on WhatsApp' })
-    await user.click(button('Copy the link'))
-    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
-    expect(await navigator.clipboard.readText()).toBe('https://hens.example.com/join/viewer-token')
-  })
-
-  it('says why there is no link, and tries again', async () => {
-    vi.mocked(data.people.invite).mockResolvedValueOnce(refuse('There is no internet.'))
-    const { user } = await openApp('/shed')
-    await user.click(button('Add a person'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('There is no internet.')
-    expect(screen.queryByRole('link', { name: 'Send on WhatsApp' })).toBeNull()
-    await user.click(button('Try again'))
-    expect(await screen.findByRole('link', { name: 'Send on WhatsApp' })).toBeInTheDocument()
-  })
-
-  it('changes what a person may do', async () => {
-    const { user } = await openApp('/shed')
-    await user.click(button('Edit Sara'))
-    await user.click(screen.getByRole('radio', { name: /Can only look/ }))
-    await user.click(button('Save'))
-    expect(data.people.setRole).toHaveBeenCalledWith('u2', 'viewer')
-    await closed()
-  })
-
-  it('asks before it removes a person', async () => {
-    const { user } = await openApp('/shed')
-    await user.click(button('Edit Hamza'))
-    await user.click(button('Remove from this shed'))
-    expect(data.people.remove).not.toHaveBeenCalled()
-    expect(dialog().getByText(/Hamza will not see Home shed any more/)).toBeInTheDocument()
-    await user.click(button('Remove'))
-    expect(data.people.remove).toHaveBeenCalledWith('u3')
-    await closed()
-  })
-
-  it('lets only the owner change people; others can leave', async () => {
-    asViewer()
-    const { user } = await openApp('/shed')
-    expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Add a person' })).toBeNull()
-    await user.click(button('Leave this shed'))
-    await user.click(button('Leave'))
-    expect(data.people.remove).toHaveBeenCalledWith('u3')
-  })
-
-  it('says that the others are missing without internet', async () => {
-    data.people.people = null
-    await openApp('/shed')
-    expect(screen.getByText(/The other people could not be loaded/)).toBeInTheDocument()
-    expect(screen.getByText('You')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Keep your records safe' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Make an account' })).toHaveAttribute('href', '/sign-up?next=/shed')
+    expect(screen.getByRole('link', { name: 'I have an account' })).toHaveAttribute('href', '/sign-in?next=/shed')
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
   })
 })
 
-describe('without an account', () => {
-  it('says what an account is for instead of showing people', async () => {
-    Object.assign(data.session, { status: 'guest', user: null })
-    data.sheds.current = { ...homeShed, people: 1, shared: false }
-    Object.assign(data.sync, { state: 'local', lastSaved: null })
+describe('the account', () => {
+  it('says who is signed in', async () => {
     await openApp('/shed')
-    expect(screen.getByRole('heading', { name: 'Use it with your family' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Make an account' })).toHaveAttribute('href', '/sign-up?next=/shed')
-    expect(screen.getByRole('link', { name: 'I have an account' })).toHaveAttribute('href', '/sign-in?next=/shed')
-    expect(screen.queryByRole('heading', { name: 'People' })).toBeNull()
-    expect(screen.getByText('58 hens')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Home shed' })).toBeInTheDocument()
+    const account = screen.getByRole('heading', { name: 'Your account' }).closest('section')!
+    expect(within(account).getByText('bilal@example.com')).toBeInTheDocument()
+    expect(within(account).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Make an account' })).toBeNull()
   })
 })
 
@@ -202,7 +123,7 @@ describe('the records', () => {
     const { user } = await openApp('/shed')
     await user.upload(screen.getByLabelText('Bring back a backup'), backupFile())
     expect(await screen.findByText(/The file has 2 records of Old shed\./)).toHaveTextContent(
-      'also for the other people',
+      'They take the place of everything that is in Home shed now.',
     )
     expect(data.bringBack).not.toHaveBeenCalled()
     await user.click(button('Replace my records'))
@@ -216,13 +137,6 @@ describe('the records', () => {
     await user.upload(screen.getByLabelText('Bring back a backup'), backupFile())
     expect(await screen.findByRole('alert')).toHaveTextContent('This file is not a backup of the hen counter.')
     expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('can be downloaded but not replaced by a person who may only look', async () => {
-    asViewer()
-    await openApp('/shed')
-    expect(button('Download a backup')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Bring back a backup')).toBeNull()
   })
 
   it('asks to sign in again when the session is over', async () => {

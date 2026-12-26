@@ -59,10 +59,12 @@ function readRecord(x: unknown): BackupRecord {
   return { id: id.toLowerCase(), kind: kind as RecordKind, n, byHand: byHand as number, day, at: at as number }
 }
 
+const OLD_KINDS = ['start', 'new', 'died', 'count', 'found']
+
 interface OldEntry {
   id: string
   at: number
-  k: 'start' | 'new' | 'died' | 'count' | 'found'
+  k: string
   n: number
 }
 
@@ -71,39 +73,23 @@ function readOldEntry(x: unknown): OldEntry {
   const { id, at, k, n } = x
   must(typeof id === 'string')
   must(typeof at === 'number' && Number.isFinite(at) && at >= 0)
-  must(typeof k === 'string' && k !== 'eggs' && KINDS.includes(k as RecordKind))
-  // The old site allowed 0 for every kind.
+  must(typeof k === 'string' && OLD_KINDS.includes(k))
   must(typeof n === 'number' && checkNumber('count', n) === null)
-  return { id, at: Math.floor(at), k: k as OldEntry['k'], n }
+  return { id, at: Math.floor(at), k, n }
 }
 
 /**
- * The old site went by the place in its list, saved several things in the same millisecond, and took "found" for
- * "nothing is missing any more", whatever its number said. Here the time decides and the number counts, so every time
- * is moved after the one before, and "found" covers all that was missing at that point.
+ * Only the counts: this app does not keep the other kinds. The old site went by the place in its list and could save
+ * two counts in the same millisecond. Here the time decides, so every time is moved after the one before.
  */
 function fromOldLog(log: OldEntry[]): BackupRecord[] {
   let before = -1
-  let hens = 0
-  let expected: number | null = null
-  let found = 0
-  return log.flatMap(({ id, at, k, n: saved }) => {
-    let n = saved
-    if (k === 'count') {
-      expected = n
-      found = 0
-    } else if (k === 'found') {
-      n = Math.max(n, expected === null ? 0 : hens - expected - found)
-      found += n
-    } else {
-      const more = k === 'died' ? -n : n
-      hens += more
-      if (expected !== null && k !== 'start') expected += more
-    }
-    if (checkNumber(k, n)) return []
-    before = Math.max(at, before + 1)
-    return [{ id: uuidFrom(`log ${id}`, OLD_SITE), kind: k, n, byHand: 0, day: dayOf(at), at: before }]
-  })
+  return log
+    .filter((entry) => entry.k === 'count')
+    .map(({ id, at, n }) => {
+      before = Math.max(at, before + 1)
+      return { id: uuidFrom(`log ${id}`, OLD_SITE), kind: 'count', n, byHand: 0, day: dayOf(at), at: before }
+    })
 }
 
 /** The old site only knew the day of the eggs, not the time. */

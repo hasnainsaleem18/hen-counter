@@ -5,7 +5,7 @@ import { useNow } from '@/ui/useNow'
 import { ProblemNotice } from '../ProblemNotice'
 import { syncSentence } from '../syncWords'
 
-/** Shown only when the records are not on their way to the family. */
+/** Shown only when the records are not on their way to the account. */
 export function SyncBar() {
   const { status } = useSession()
   const sync = useSync()
@@ -17,7 +17,7 @@ export function SyncBar() {
       </Notice>
     )
   }
-  if (sync.state === 'problem') return <ProblemNotice />
+  if (sync.state === 'problem' || sync.state === 'gone') return <ProblemNotice />
   if (sync.state !== 'offline') return null
   return <Notice icon="offline">{syncSentence(sync, now)}</Notice>
 }

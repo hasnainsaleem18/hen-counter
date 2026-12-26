@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Role;
 use App\Models\Shed;
 use App\Models\User;
 use Database\Factories\UserFactory;
@@ -152,20 +151,19 @@ test('the sign-in cookies only travel over https on the real site', function (st
     expect($shown->output())->toContain($secure);
 })->with([['production', 'true'], ['local', 'false']]);
 
-test('me gives the person and every shed they can open', function () {
+test('me gives the person and their own sheds, the oldest first', function () {
     $sara = User::factory()->create();
-    $ali = User::factory()->create();
-    Shed::factory()->ownedBy($ali)->create(['name' => 'Not hers']);
-    Carbon::setTestNow('2026-12-01 10:00:00');
-    $own = Shed::factory()->ownedBy($sara)->with($ali, Role::Editor)->create(['name' => 'Back shed']);
+    shedOf(User::factory()->create());
     Carbon::setTestNow('2026-12-02 10:00:00');
-    $joined = Shed::factory()->ownedBy($ali)->with($sara, Role::Viewer)->create(['name' => 'Big shed']);
+    $second = Shed::factory()->ownedBy($sara)->create(['name' => 'Big shed']);
+    Carbon::setTestNow('2026-12-01 10:00:00');
+    $first = Shed::factory()->ownedBy($sara)->create(['name' => 'Back shed']);
 
     actingAs($sara)->getJson('/api/me')->assertOk()->assertExactJson([
         'user' => ['id' => $sara->id, 'name' => $sara->name, 'email' => $sara->email],
         'sheds' => [
-            ['id' => $own->id, 'name' => 'Back shed', 'role' => 'owner', 'people' => 2],
-            ['id' => $joined->id, 'name' => 'Big shed', 'role' => 'viewer', 'people' => 2],
+            ['id' => $first->id, 'name' => 'Back shed'],
+            ['id' => $second->id, 'name' => 'Big shed'],
         ],
     ]);
 });

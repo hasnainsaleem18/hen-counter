@@ -34,10 +34,3 @@
   box-shadow: none;
   accent-color: var(--number);
 }
-.option b {
-  display: block;
-}
-.option small {
-  color: var(--soft);
-  font-size: var(--size-small);
-}
