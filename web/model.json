@@ -2,9 +2,9 @@
   "files": [
     {
       "name": "hens.onnx",
-      "url": "https://raw.githubusercontent.com/hasnainsaleem18/hen-counter/db9720606324d6d5a0342e5defa1009fdac90b57/model/shed3.onnx",
-      "sha256": "ca7b1c5303088ac8d0e8cb0e1e5bd4fe9f19c255d0435e9f826bbcfc099a0d4d",
-      "bytes": 38094268
+      "url": "https://github.com/hasnainsaleem18/hen-counter/releases/download/counting-file-2/hens-2.onnx",
+      "sha256": "a7f3adee960d19e318ebb94c79000014fe46f6ef35c94b54a36fa5461fd13065",
+      "bytes": 38094539
     }
   ]
 }

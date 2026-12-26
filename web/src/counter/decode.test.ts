@@ -66,13 +66,17 @@ describe('the answer of the model', () => {
     expect(readOutput(o, 0.08)).toHaveLength(2)
   })
 
-  it('takes clear eggs only, and none from the top third', () => {
+  it('shows faint eggs as not sure, and none from the top third', () => {
     const o = output([
       [EGG, 0.5, 50, 80, 6, 5],
       [EGG, 0.3, 90, 80, 6, 5],
+      [EGG, 0.2, 130, 80, 6, 5],
       [EGG, 0.9, 50, 20, 6, 5],
       [0, 0.9, 150, 80, 60, 50],
     ])
-    expect(readOutput(o, 0.08)).toEqual([expect.objectContaining({ kind: 'egg', x: 0.25 })])
+    expect(readOutput(o, 0.08)).toEqual([
+      expect.objectContaining({ kind: 'egg', x: 0.25, sure: true }),
+      expect.objectContaining({ kind: 'egg', x: 0.45, sure: false }),
+    ])
   })
 })
