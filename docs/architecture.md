@@ -276,7 +276,8 @@ These are estimates, not measurements.
 - **Real phones are not tested yet.** The time limits for the graphics chip are guesses until then.
 - **Two parts of Vercel that we use are in beta:** running the app and the server in one project, and running a container. If they fail us, the same container runs on other hosts.
 - **A restore can only be repaired from the phones.** What no phone holds any more is lost, and that is at most the time since the last backup. A shed or an account that was made after that backup is gone on the server, and the app then treats it as not in the account any more. So before a restore is used, look for new accounts in the damaged database if it can still be read.
-- **Backups of the online database do not exist yet,** and nothing tells us yet when the whole site is down. Both have to be there with the first release.
+- **A day can be missing after a restore.** A private repository copies the database every night, tries the copy out, encrypts it and keeps it for 90 days. Neon itself can go back 6 hours. What was saved in between is only on the phones. An account that is deleted is still in the copies until the 90 days are over. [How to bring a copy back](runbooks/bring-back.md).
+- **Nothing tells us yet when the whole site is down.** That has to be there with the first release.
 - **The list of received changes only grows.** That is no problem for years. If it becomes one, old ids can be removed after a safe time.
 - **Asking every minute** is worth replacing when many people use two phones at once.
 
