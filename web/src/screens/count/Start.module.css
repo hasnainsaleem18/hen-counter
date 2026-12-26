@@ -1,0 +1,188 @@
+.start {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The picture takes the room that the words and buttons leave. */
+.stage {
+  flex: 1 0 210px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(var(--page-top) - 4px) max(16px, env(safe-area-inset-right, 0px)) 0
+    max(16px, env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  background: #8fa596;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(8 30 20 / 0.55),
+    rgb(8 30 20 / 0) 30%,
+    rgb(8 30 20 / 0) 74%,
+    rgb(8 30 20 / 0.35)
+  );
+}
+.shed {
+  --height: max(100cqh, 42cqw);
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--height) * -0.162);
+  width: calc(var(--height) * 3);
+  height: var(--height);
+  max-width: none;
+}
+.dots {
+  fill: var(--dot);
+  stroke: #fff;
+  stroke-width: 2.4px;
+}
+
+/* The one moment that moves by itself. The dots are uncovered at the pace of the phone. */
+.phone,
+.seen {
+  --width: 31.5cqh;
+  --from: 50cqw;
+}
+.phone {
+  position: absolute;
+  z-index: 1;
+  top: 24cqh;
+  left: var(--from);
+  width: var(--width);
+  height: 60.6cqh;
+  border: 1.65cqh solid #fff;
+  border-radius: 5.6cqh;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.35);
+  animation: sweep 1.9s 0.2s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+.seen {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100cqw - var(--from) - var(--width) * 0.81) 0 0);
+  animation: uncover 1.9s 0.2s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(calc(var(--from) * -1 + 1px));
+  }
+}
+@keyframes uncover {
+  from {
+    clip-path: inset(0 calc(100cqw - 1px - var(--width) * 0.81) 0 0);
+  }
+}
+
+.label {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 4px 14px;
+  border-radius: 22px;
+  background: var(--shade);
+  color: #fff;
+  font-size: var(--size-small);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+a.label:first-of-type {
+  padding: 4px 12px 4px 16px;
+  font-size: var(--size-body);
+  font-weight: 700;
+}
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saved {
+  color: var(--straw);
+}
+
+.panel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 26px var(--right) 20px var(--left);
+}
+.title {
+  font-size: min(3.5rem, 13.6vw);
+}
+.how {
+  max-width: 34ch;
+  margin-top: 12px;
+  color: var(--on-green);
+  font-size: var(--size-lead);
+  line-height: 1.35;
+}
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.go {
+  min-height: 74px;
+}
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.others > * {
+  flex: 1 1 8rem;
+}
+.ready {
+  color: var(--on-green);
+  font-size: var(--size-small);
+  text-align: center;
+}
+
+@media (min-height: 860px) {
+  .panel {
+    min-height: 372px;
+  }
+}
+
+/* A phone on its side, and a laptop: the shed next to the words. */
+@media (orientation: landscape) and (max-height: 499px), (min-width: 900px) and (min-height: 500px) {
+  .start {
+    flex-direction: row;
+  }
+  .stage {
+    flex: 1 1 50%;
+    min-height: 0;
+  }
+  .panel {
+    flex: 0 1 440px;
+    padding-top: var(--page-top);
+  }
+}
+@media (min-width: 900px) and (min-height: 500px) {
+  .panel {
+    justify-content: center;
+    gap: 40px;
+    padding: 40px;
+  }
+  .title {
+    font-size: 4.5rem;
+  }
+}

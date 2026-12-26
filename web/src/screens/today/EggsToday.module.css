@@ -1,0 +1,28 @@
+.eggs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+.words {
+  flex: 1 1 9.5rem;
+}
+.words h2 {
+  font-size: var(--size-strong);
+}
+.words p {
+  color: var(--soft);
+  font-size: 1rem;
+}
+.number {
+  min-width: 70px;
+  min-height: 56px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  font: 900 4rem/1 var(--sign);
+  text-align: center;
+  cursor: pointer;
+}

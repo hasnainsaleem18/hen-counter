@@ -1,0 +1,47 @@
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.number {
+  flex: 1;
+  text-align: center;
+  font-family: var(--sign);
+  font-weight: 900;
+  line-height: 1;
+}
+.number input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  font: inherit;
+  text-align: center;
+}
+
+.small button {
+  width: 48px;
+  height: 48px;
+}
+.small .number {
+  min-width: 44px;
+  font-weight: 800;
+  font-size: 2rem;
+}
+.middle button {
+  width: 56px;
+  height: 56px;
+}
+.middle .number {
+  min-width: 70px;
+  font-size: 4rem;
+}
+.large button {
+  width: 68px;
+  height: 68px;
+}
+.large .number {
+  font-size: min(8rem, 30vw);
+  line-height: 0.9;
+}

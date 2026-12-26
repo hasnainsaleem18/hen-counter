@@ -1,0 +1,28 @@
+.bars {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  gap: 3px;
+  align-items: end;
+  height: 128px;
+  border-bottom: 2px solid var(--text);
+}
+.bars span {
+  height: max(3px, calc(var(--part) * 100%));
+  border-radius: 3px 3px 0 0;
+  background: var(--bar);
+}
+.bars [data-when='today'] {
+  background: var(--straw);
+}
+.bars [data-when='later'] {
+  background: var(--line);
+}
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: var(--size-tiny);
+}
