@@ -4,10 +4,49 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f3d2a" />
-    <meta name="description" content="Count your hens and eggs with your phone." />
+    <meta
+      name="description"
+      content="Free hen and egg counter for your phone. Film the shed once: every hen gets a dot and is counted once. No app to install, works without internet, and pictures stay on your phone."
+    />
+    <link rel="canonical" href="https://hen-counter.vercel.app/" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <title>Hen counter</title>
+    <title>Hen counter: count hens and eggs with your phone, free</title>
+    <!-- What WhatsApp, Facebook and others show when somebody shares the address. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hen counter" />
+    <meta property="og:title" content="Count your hens and eggs with your phone" />
+    <meta property="og:description" content="Film the shed once. Every hen gets a dot and is counted once. Free." />
+    <meta property="og:url" content="https://hen-counter.vercel.app/" />
+    <meta property="og:image" content="https://hen-counter.vercel.app/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A drawn shed with a dot on every hen" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- The same facts in the form that search engines read. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Hen counter",
+            "url": "https://hen-counter.vercel.app/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Hen counter",
+            "url": "https://hen-counter.vercel.app/",
+            "description": "Counts the hens and eggs in a shed with the camera of a phone, and keeps the counts.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android, iOS",
+            "browserRequirements": "A phone browser with JavaScript",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

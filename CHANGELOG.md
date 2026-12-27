@@ -2,6 +2,12 @@
 
 Newest first. Versions follow [semantic versioning](https://semver.org).
 
+## 1.0.1
+
+- Google and other search engines find out what the app is, and a shared link shows a picture
+- The page for the first shed asks for a backup file in plain words
+- The Python scripts and the model files of the counting model are there to see, in `ml`
+
 ## 1.0.0
 
 The first release.
