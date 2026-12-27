@@ -42,6 +42,8 @@ export default defineConfig(({ isPreview }) => ({
         // The app itself is saved at once, with the small .mjs file that starts the counting engine. The model and the
         // engine (.onnx, .wasm) are large: src/counter/saved-file.ts alone saves them, when they are first used.
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
+        // Only other sites show this picture, so phones need not save it.
+        globIgnores: ['share.png'],
         navigateFallbackDenylist: [/^\/api\//],
         // On the very first visit too, the open page gets its files from the phone when the internet goes away.
         clientsClaim: true,

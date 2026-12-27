@@ -2,6 +2,10 @@
 
 Newest first. Versions follow [semantic versioning](https://semver.org).
 
+## Next version
+
+- Google and other search engines find out what the app is, and a shared link shows a picture
+
 ## 1.0.0
 
 The first release.
