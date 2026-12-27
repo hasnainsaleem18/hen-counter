@@ -56,7 +56,7 @@ function NewShed({ first }: { first: boolean }) {
   return (
     <PlainPage
       title={first ? 'Your shed' : 'Another shed'}
-      intro={backup ? 'Your old records are ready.' : 'Give it a name, then you can count.'}
+      intro={backup ? 'Your records are ready.' : 'Give it a name, then you can count.'}
       hen
     >
       <form className={styles.form} onSubmit={(event) => void start(event)}>
@@ -86,18 +86,18 @@ function NewShed({ first }: { first: boolean }) {
           )}
         </div>
 
-        <section className={styles.old}>
+        <section className={styles.backup}>
           {backup ? (
             <>
-              <h2>{countOf(backup.records.length, 'old record')} found</h2>
+              <h2>{countOf(backup.records.length, 'record')} found</h2>
               <Button look="plain" onClick={() => setBackup(null)}>
                 Start without them
               </Button>
             </>
           ) : (
             <>
-              <h2>Did you use the old hen counter?</h2>
-              <p>Bring your old records with its backup file.</p>
+              <h2>Do you have a backup file?</h2>
+              <p>It brings your records to this phone.</p>
               <Wrong>{reading.wrong}</Wrong>
               <FileButton look="plain" icon="upload" accept="application/json,.json" onFile={(file) => void open(file)}>
                 Choose the backup file
