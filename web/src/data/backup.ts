@@ -1,7 +1,7 @@
 /** Backup files: making them, checking them, and putting their records back. The formats are in docs/contract.md. */
-import { v5 as uuidFrom, validate as isUuid } from 'uuid'
+import { validate as isUuid } from 'uuid'
 import { change, holds, same, type Write } from './changes.ts'
-import { dayOf, isDay, noonOf } from './days.ts'
+import { dayOf, isDay } from './days.ts'
 import type { HenDb } from './db.ts'
 import { orReadable, outcome, Readable } from './errors.ts'
 import { checkNumber, inOrder, KINDS } from './numbers.ts'
@@ -12,9 +12,6 @@ const VERSION = 2
 const LARGEST_FILE = 10 * 1024 * 1024
 const MOST_RECORDS = 50_000
 const A_DAY = 24 * 3600_000
-
-/** Ids of the old site become ids of this app with it. Changing it would bring old records back a second time. */
-const OLD_SITE = '1b55eb2f-ece3-4f9e-af30-34648256afe9'
 
 type BackupRecord = Backup['records'][number]
 
@@ -59,62 +56,13 @@ function readRecord(x: unknown): BackupRecord {
   return { id: id.toLowerCase(), kind: kind as RecordKind, n, byHand: byHand as number, day, at: at as number }
 }
 
-const OLD_KINDS = ['start', 'new', 'died', 'count', 'found']
-
-interface OldEntry {
-  id: string
-  at: number
-  k: string
-  n: number
-}
-
-function readOldEntry(x: unknown): OldEntry {
-  must(isObject(x))
-  const { id, at, k, n } = x
-  must(typeof id === 'string')
-  must(typeof at === 'number' && Number.isFinite(at) && at >= 0)
-  must(typeof k === 'string' && OLD_KINDS.includes(k))
-  must(typeof n === 'number' && checkNumber('count', n) === null)
-  return { id, at: Math.floor(at), k, n }
-}
-
-/**
- * Only the counts: this app does not keep the other kinds. The old site went by the place in its list and could save
- * two counts in the same millisecond. Here the time decides, so every time is moved after the one before.
- */
-function fromOldLog(log: OldEntry[]): BackupRecord[] {
-  let before = -1
-  return log
-    .filter((entry) => entry.k === 'count')
-    .map(({ id, at, n }) => {
-      before = Math.max(at, before + 1)
-      return { id: uuidFrom(`log ${id}`, OLD_SITE), kind: 'count', n, byHand: 0, day: dayOf(at), at: before }
-    })
-}
-
-/** The old site only knew the day of the eggs, not the time. */
-function fromOldEggs(eggs: Record<string, unknown>): BackupRecord[] {
-  return Object.entries(eggs).flatMap(([day, n]) => {
-    must(isDay(day))
-    must(typeof n === 'number' && checkNumber('count', n) === null)
-    if (n === 0) return []
-    const at = Math.min(noonOf(day), Date.now())
-    return [{ id: uuidFrom(`eggs ${day}`, OLD_SITE), kind: 'eggs' as const, n, byHand: 0, day, at }]
-  })
-}
-
 function readContent(content: unknown): Backup {
-  if (!isObject(content)) throw new Readable(NOT_A_BACKUP)
-  if (content.app === APP) {
-    if (typeof content.v === 'number' && content.v > VERSION) throw new Readable(TOO_NEW)
-    if (content.v !== VERSION || !Array.isArray(content.records)) throw new Readable(NOT_A_BACKUP)
-    if (content.records.length > MOST_RECORDS) throw new Readable(TOO_BIG)
-    const name = isObject(content.shed) && typeof content.shed.name === 'string' ? content.shed.name : null
-    return { name, records: content.records.map(readRecord) }
-  }
-  if (content.v !== 1 || !Array.isArray(content.log) || !isObject(content.eggs)) throw new Readable(NOT_A_BACKUP)
-  if (content.log.length > MOST_RECORDS) throw new Readable(TOO_BIG)
-  return { name: null, records: [...fromOldLog(content.log.map(readOldEntry)), ...fromOldEggs(content.eggs)] }
+  if (!isObject(content) || content.app !== APP) throw new Readable(NOT_A_BACKUP)
+  if (typeof content.v === 'number' && content.v > VERSION) throw new Readable(TOO_NEW)
+  if (content.v !== VERSION || !Array.isArray(content.records)) throw new Readable(NOT_A_BACKUP)
+  if (content.records.length > MOST_RECORDS) throw new Readable(TOO_BIG)
+  const name = isObject(content.shed) && typeof content.shed.name === 'string' ? content.shed.name : null
+  return { name, records: content.records.map(readRecord) }
 }
 
 export const readBackup = (file: File): Promise<Outcome<Backup>> =>

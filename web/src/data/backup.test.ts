@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { bringBack, makeBackup, readBackup } from './backup.ts'
 import { makeActions } from './actions.ts'
-import { dayOf, noonOf } from './days.ts'
-import { eggsOn, inOrder, lastCount } from './numbers.ts'
+import { dayOf } from './days.ts'
+import { eggsOn, lastCount } from './numbers.ts'
 import { createShed } from './sheds.ts'
-import { newDb, newShed, recordsOf } from './testing/shed.ts'
-import { OldStore } from './testing/old-store.ts'
+import { newShed, recordsOf } from './testing/shed.ts'
 import type { Backup } from './types.ts'
 
 const file = (content: unknown, name = 'hens.json') =>
@@ -112,7 +111,7 @@ describe('reading a file', () => {
       { at: -1 },
       { at: 'yesterday' },
       { at: 1.5 },
-      { kind: 'died', by_hand: 0 },
+      { kind: 'ducks', by_hand: 0 },
       { kind: 'eggs', by_hand: 1 },
     ]
     for (const part of wrong) expect(await refused(v2({ ...record, ...part }))).toBe(BROKEN)
@@ -130,7 +129,6 @@ describe('reading a file', () => {
     const soon = 'This backup has a date that has not come yet. Check the date on this phone.'
     expect(await refused(v2({ ...record, at: Date.now() + 48 * 3600_000 }))).toBe(soon)
     expect(await refused(v2({ ...record, day: '2099-01-01' }))).toBe(soon)
-    expect(await refused({ v: 1, log: [], eggs: { '2099-01-01': 3 } })).toBe(soon)
   })
 
   it('does not open a file that is far too big', async () => {
@@ -198,116 +196,5 @@ describe('bringing a backup back', () => {
     await expect(bringBack(db, shedId, await read(v2({ ...record, kind: 'eggs', by_hand: 0 })))).rejects.toThrow(
       'This backup is damaged, so it cannot be used.',
     )
-  })
-})
-
-describe('a file of the old site', () => {
-  /** Uses the old site like a person for a while, and keeps the clock moving. */
-  function use(store: OldStore, seed: number, steps: number) {
-    let state = seed
-    const below = (n: number) => {
-      state = (state * 48271) % 2147483647
-      return state % n
-    }
-    store.add('start', 40 + below(30))
-    for (let i = 0; i < steps; i += 1) {
-      vi.setSystemTime(Date.now() + below(3) * 9 * 3600_000)
-      const entry = store.log[below(store.log.length)]!
-      switch (below(8)) {
-        case 0:
-          store.add('new', 1 + below(4))
-          break
-        case 1:
-        case 2:
-          store.add('count', 40 + below(30))
-          break
-        case 3:
-          // The old site saved several things in the same millisecond, here even two counts.
-          store.add('died', 2)
-          store.add('count', 40 + below(30))
-          store.add('count', 40 + below(30))
-          break
-        case 4:
-          store.add('found', 1 + below(4))
-          break
-        case 5:
-          store.setEggs(store.day(Date.now()), below(30))
-          break
-        case 6:
-          if (entry.k !== 'start') store.del(entry.id)
-          break
-        case 7:
-          store.edit(entry.id, entry.n + below(3))
-      }
-    }
-  }
-
-  it.each(Array.from({ length: 40 }, (_, i) => i + 1))('has the same numbers as before (seed %i)', async (seed) => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 1, 8) })
-    const store = new OldStore()
-    use(store, seed, 40)
-    const { records } = await read(store.dump())
-    // The order here goes by time, so it must be the order of the old list.
-    const counts = [...records].sort(inOrder).filter((r) => r.kind === 'count')
-    expect(counts.map((r) => [r.n, r.day])).toEqual(store.counts().map((e) => [e.n, store.day(e.at)]))
-    expect(records.every((r) => r.kind === 'count' || r.kind === 'eggs')).toBe(true)
-    const days = new Set(store.log.map((e) => store.day(e.at)))
-    for (const day of days) expect(eggsOn(records, day)).toBe(store.eggs(day))
-    for (const r of records) expect(r.at).toBeLessThanOrEqual(Date.now() + 1000)
-    vi.useRealTimers()
-  })
-
-  it('gives its counts and eggs, in order, and skips everything else', async () => {
-    const at = new Date(2026, 11, 20, 18, 30).getTime()
-    const log = [
-      { id: 'a', at: at - 1000, k: 'start', n: 58 },
-      { id: 'b', at, k: 'died', n: 2 },
-      { id: 'c', at, k: 'count', n: 56 },
-      { id: 'd', at, k: 'count', n: 55 },
-      { id: 'e', at: at + 9, k: 'found', n: 1 },
-      { id: 'f', at: at + 9, k: 'new', n: 0 },
-    ]
-    const { name, records } = await read({ v: 1, log, eggs: { '2026-12-19': 12, '2026-12-20': 0 } })
-    expect(name).toBeNull()
-    expect(records.map((r) => [r.kind, r.n, r.day, r.at])).toEqual([
-      ['count', 56, '2026-12-20', at],
-      ['count', 55, '2026-12-20', at + 1],
-      ['eggs', 12, '2026-12-19', noonOf('2026-12-19')],
-    ])
-  })
-
-  it('adds nothing twice, also not on two phones', async () => {
-    const old = { v: 1, log: [{ id: 'a', at: 1766217600000, k: 'count', n: 58 }], eggs: { '2026-12-19': 12 } }
-    const first = await read(old)
-    expect(await read(old)).toEqual(first)
-    const db = newDb()
-    const shed = await createShed(db, 'Home shed')
-    await bringBack(db, shed.id, first)
-    await bringBack(db, shed.id, await read(old))
-    expect(await db.outbox.count()).toBe(2)
-    expect(await recordsOf(db, shed.id)).toHaveLength(2)
-  })
-
-  it('opens with nothing in it when there are no counts and no eggs', async () => {
-    const log = [{ id: 'a', at: 1766217600000, k: 'start', n: 58 }]
-    expect(await read({ v: 1, log, eggs: {} })).toEqual({ name: null, records: [] })
-  })
-
-  it('is checked just as strictly', async () => {
-    const entry = { id: 'a', at: 1766217600000, k: 'count', n: 58 }
-    const wrong = [
-      { n: -1 },
-      { n: 1.5 },
-      { n: 100_001 },
-      { k: 'eggs' },
-      { k: 'cows' },
-      { at: 'x' },
-      { id: 5 },
-      { at: -5 },
-    ]
-    for (const part of wrong) expect(await refused({ v: 1, log: [{ ...entry, ...part }], eggs: {} })).toMatch('damaged')
-    expect(await refused({ v: 1, log: [entry, entry], eggs: {} })).toMatch('damaged')
-    expect(await refused({ v: 1, log: [], eggs: { '2026-02-30': 1 } })).toMatch('damaged')
-    expect(await refused({ v: 1, log: [], eggs: { '2026-02-20': -1 } })).toMatch('damaged')
   })
 })

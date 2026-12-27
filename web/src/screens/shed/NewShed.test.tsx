@@ -54,16 +54,16 @@ describe('the first shed', () => {
     expect(data.sheds.create).not.toHaveBeenCalled()
   })
 
-  it('takes the old records along', async () => {
-    const backup = { name: 'Old shed', records: [record({}), record({ id: 'r9' })] }
+  it('takes the records of a backup along', async () => {
+    const backup = { name: 'Back shed', records: [record({}), record({ id: 'r9' })] }
     data.readBackup.mockResolvedValueOnce({ ok: true, value: backup })
     const { user, address } = await openApp('/new-shed')
     await user.upload(screen.getByLabelText('Choose the backup file'), backupFile())
-    expect(await screen.findByRole('heading', { name: '2 old records found' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '2 records found' })).toBeInTheDocument()
     await user.click(start())
-    expect(data.sheds.create).toHaveBeenCalledWith('Old shed')
+    expect(data.sheds.create).toHaveBeenCalledWith('Back shed')
     await waitFor(() => expect(data.bringBack).toHaveBeenCalledWith('s2', backup))
-    await shedArrives('Old shed')
+    await shedArrives('Back shed')
     await waitFor(() => expect(address()).toBe('/'))
   })
 

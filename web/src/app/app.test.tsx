@@ -40,7 +40,8 @@ describe('finding the way', () => {
     expect(document.body).toHaveFocus()
     await user.click(screen.getByRole('link', { name: 'History' }))
     const heading = await screen.findByRole('heading', { level: 1, name: /December|History/ })
-    expect(heading).toHaveFocus()
+    // The focus moves just after the heading is drawn.
+    await waitFor(() => expect(heading).toHaveFocus())
     await waitFor(() => expect(document.title).toMatch(/ \| Hen counter$/))
     expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Count' })).not.toHaveAttribute('aria-current')
