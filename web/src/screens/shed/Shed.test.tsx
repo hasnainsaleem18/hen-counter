@@ -131,11 +131,11 @@ describe('the records', () => {
   })
 
   it('asks before a backup takes the place of everything', async () => {
-    const backup = { name: 'Old shed', records: [record({}), record({ id: 'r9' })] }
+    const backup = { name: 'Back shed', records: [record({}), record({ id: 'r9' })] }
     data.readBackup.mockResolvedValueOnce({ ok: true, value: backup })
     const { user } = await openApp('/shed')
     await user.upload(screen.getByLabelText('Bring back a backup'), backupFile())
-    expect(await screen.findByText(/The file has 2 records of Old shed\./)).toHaveTextContent(
+    expect(await screen.findByText(/The file has 2 records of Back shed\./)).toHaveTextContent(
       'They take the place of everything that is in Home shed now.',
     )
     expect(data.bringBack).not.toHaveBeenCalled()

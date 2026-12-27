@@ -26,6 +26,7 @@ You need Docker and Node 22.
 |---|---|
 | [`web`](web) | The app, made with React and TypeScript |
 | [`api`](api/README.md) | The server for the accounts, made with Laravel |
+| [`ml`](ml/README.md) | The Python scripts that taught the counting model, and where the model files are |
 | [`docs`](docs/architecture.md) | How it is built, and why |
 
 Want to change something? Read [how we work](CONTRIBUTING.md) first.
