@@ -155,10 +155,6 @@ test('content that breaks a rule is refused', function (array $data) {
         ->assertJsonPath('refused', [['id' => $change['id'], 'reason' => 'invalid']])
         ->assertJsonPath('cursor', 0);
 })->with([
-    'hens at the beginning, from an old app' => [['kind' => 'start']],
-    'new hens, from an old app' => [['kind' => 'new']],
-    'dead hens, from an old app' => [['kind' => 'died']],
-    'found hens, from an old app' => [['kind' => 'found']],
     'count below 0' => [['kind' => 'count', 'n' => -1]],
     'count too large' => [['kind' => 'count', 'n' => 100_001]],
     'eggs too few' => [['n' => -100_001]],

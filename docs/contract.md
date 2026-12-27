@@ -117,7 +117,7 @@ Never pictures, recordings of the screen, names, counts, cookies, what was typed
 
 `{ "app": "hen-counter", "v": 2, "shed": { "name": "..." }, "made": 0, "records": [Record without rev and deleted] }`
 
-The old site's file is `{ "v": 1, "log": [{id,at,k,n}], "eggs": {"YYYY-MM-DD": n} }` with k in start, new, died, count, found. Only its counts and eggs are brought over. These records get ids made from the old ids (UUID v5), so bringing the same file back twice adds nothing twice. Bringing back a backup replaces what the shed holds, after asking. It goes through the same changes as everything else, so it reaches the other phones.
+Bringing back a backup replaces what the shed holds, after asking. It goes through the same changes as everything else, so it reaches the other phones.
 
 ## Counting
 

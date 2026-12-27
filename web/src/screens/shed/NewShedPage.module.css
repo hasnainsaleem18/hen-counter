@@ -4,10 +4,10 @@
   flex-direction: column;
   gap: 26px;
 }
-.old h2 {
+.backup h2 {
   font-size: var(--size-body);
 }
-.old {
+.backup {
   margin-top: auto;
   display: flex;
   flex-direction: column;
@@ -16,7 +16,7 @@
   border-radius: 16px;
   background: var(--fill);
 }
-.old p {
+.backup p {
   margin-top: -12px;
   color: var(--soft);
   font-size: 1rem;
