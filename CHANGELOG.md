@@ -2,6 +2,10 @@
 
 Newest first. Versions follow [semantic versioning](https://semver.org).
 
+## 1.1.0
+
+- A front page tells new visitors, and Google, what the app does. A person who has a shed goes straight to counting
+
 ## 1.0.1
 
 - Google and other search engines find out what the app is, and a shared link shows a picture

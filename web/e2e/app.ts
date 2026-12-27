@@ -19,9 +19,10 @@ export const test = plain.extend<{ nothingBlocked: void }>({
   ],
 })
 
-/** Fills in the page for the first shed. */
+/** From the front page to the first shed. */
 export async function makeShed(page: Page): Promise<void> {
   await page.goto('/')
+  await page.getByRole('link', { name: 'Start counting' }).first().click()
   const start = page.getByRole('button', { name: 'Start', exact: true })
   await expect(start).toBeVisible()
   await start.click()

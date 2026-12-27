@@ -17,6 +17,10 @@ test('search engines find out what this is', async ({ page, request }) => {
   expect(await (await request.get('/robots.txt')).text()).toContain(`Sitemap: ${address}sitemap.xml`)
   expect(await (await request.get('/sitemap.xml')).text()).toContain(`<loc>${address}</loc>`)
 
+  // Google asks for this file again and again. Without it the site is no longer ours in Search Console.
+  const proof = 'googlec01ea27af0f5d14c.html'
+  expect(await (await request.get(`/${proof}`)).text()).toBe(`google-site-verification: ${proof}`)
+
   const picture = await page.locator('meta[property="og:image"]').getAttribute('content')
   const answer = await request.get(picture!.replace(address!, '/'))
   expect(answer.headers()['content-type']).toBe('image/png')

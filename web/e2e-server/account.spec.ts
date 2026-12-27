@@ -20,6 +20,7 @@ const anotherPhone = async (browser: Browser): Promise<Page> => (await browser.n
 
 async function makeShed(page: Page, name: string): Promise<void> {
   await page.goto('/')
+  await page.getByRole('link', { name: 'Start counting' }).first().click()
   await page.getByRole('textbox', { name: 'What do you call it?' }).fill(name)
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Start counting' })).toBeVisible()
