@@ -127,6 +127,31 @@ jobs:
           path: web/test-results
           retention-days: 7
 
+  training:
+    name: Training scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Format
+        run: pipx run ruff==0.17.8 format --check .
+      - name: Code rules
+        if: ${{ !cancelled() }}
+        run: pipx run ruff==0.17.8 check .
+      # Training itself needs a graphics card for hours. This only makes sure that every step still packs into one file.
+      - name: Pack every step
+        if: ${{ !cancelled() }}
+        run: |
+          for step in round1_public.py round3_dark_crowds.py round4_shed.py; do
+            python3 make_job.py "$step" somebody
+            python3 -m py_compile job/run.py
+          done
+
   packages:
     name: New packages
     if: github.event_name == 'pull_request'
@@ -145,7 +170,7 @@ jobs:
   all:
     name: All checks
     if: always()
-    needs: [app, server, browser, together, packages]
+    needs: [app, server, browser, together, training, packages]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

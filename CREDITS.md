@@ -3,7 +3,7 @@
 This project is free software under the GNU Affero General Public License v3.0 (see LICENSE).
 
 - Hen detection: Ultralytics YOLO26s, trained by Ultralytics on the COCO dataset, AGPL-3.0. https://github.com/ultralytics/ultralytics
-- The counting model, `hens.onnx`, is that model trained further by this project: first on the public pictures listed below, then on pictures of a real hen shed. The shed pictures are private and are not in this repository. The model is not in it either: `web/model.json` says where the app gets it.
+- The counting model, `hens.onnx`, is that model trained further by this project: first on the public pictures listed below, then on pictures of a real hen shed. The shed pictures are private and are not in this repository. The model files are attached to a release: see [`ml`](ml/README.md), which also has the scripts that made them.
 - Because ChickenDet is shared for non-commercial use only, please do not use `hens.onnx` commercially.
 
 Public pictures used to train `hens.onnx` (resized, recoloured, darkened, blurred, and cut out to build crowded scenes):
