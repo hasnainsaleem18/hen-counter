@@ -5,3 +5,7 @@
 *.mov
 *.mp4
 .vercel
+__pycache__/
+ml/job/
+*.pt
+*.onnx
