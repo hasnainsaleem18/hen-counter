@@ -1,0 +1,74 @@
+.shed {
+  /* At least as wide as the screen, and low enough on a phone that the number is seen at once. */
+  --tall: max(240px, 33.334vw);
+  --long: calc(var(--tall) * 3);
+  --edge: max(20px, calc(50% - 560px));
+  position: relative;
+  height: var(--tall);
+  overflow: hidden;
+  background: var(--night);
+  container-type: inline-size;
+}
+
+/* A shed that is wider than the screen moves along, as it does when a phone turns. */
+.wall {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * clamp(0px, var(--seen) * var(--long) - 62cqw, max(0px, var(--long) - 100cqw)));
+  width: var(--long);
+  height: 100%;
+}
+.wall > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wall > .dots {
+  clip-path: inset(0 calc(100% - var(--seen) * 100%) 0 0);
+}
+.wall > .dark {
+  left: calc(var(--seen) * 100%);
+  width: auto;
+  background: rgb(6 20 13 / 0.72);
+  border-left: 4px solid var(--straw);
+}
+
+.board {
+  position: absolute;
+  bottom: 10px;
+  left: var(--edge);
+  display: flex;
+  gap: 16px;
+  padding: 9px 14px 8px;
+  border-radius: var(--round);
+  background: #fffaf0;
+  color: var(--ink);
+  font: 900 1.375rem/0.8 var(--sign);
+}
+.board span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.board b {
+  font-size: clamp(3rem, 2.6rem + 1.6vw, 4.5rem);
+  font-weight: 900;
+  line-height: 0.76;
+}
+
+.shed > .again {
+  position: absolute;
+  right: var(--edge);
+  bottom: 10px;
+  background: var(--shade);
+  color: #fff;
+  font-weight: 600;
+}
+/* No room beside the number. */
+@media (max-width: 374px) {
+  .shed > .again {
+    top: 26px;
+    bottom: auto;
+  }
+}

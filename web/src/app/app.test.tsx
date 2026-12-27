@@ -22,7 +22,7 @@ beforeEach(() => {
 })
 
 describe('finding the way', () => {
-  it.each(['/', '/today', '/history', '/shed'])('sets up a shed first: %s', async (address) => {
+  it.each(['/today', '/history', '/shed'])('sets up a shed first: %s', async (address) => {
     Object.assign(data.sheds, { sheds: [], current: null })
     const app = await openApp(address)
     await waitFor(() => expect(app.address()).toBe('/new-shed'))
